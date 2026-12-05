@@ -1,8 +1,12 @@
 # 湯旅手帖・溫泉瀑布單車
 
-用**公共交通**排台灣小旅行的網頁小工具：泡溫泉、看瀑布、輕鬆騎腳踏車。手機和電腦都能用，也可以加到手機主畫面當 App。
+**中文／English 雙語**。用**公共交通**排台灣小旅行的網頁小工具：泡溫泉、看瀑布、輕鬆騎腳踏車。手機和電腦都能用，也可以加到手機主畫面當 App。
 
 **線上使用：https://biancaliu.github.io/Taiwan-easy-travel/**
+
+## English
+
+A bilingual (Chinese / English) web app for planning easy trips around Taiwan **by public transport**: hot springs, waterfalls and relaxed bike rides. Tap **English** at the top right to switch languages. It works on phones and computers, can be installed to your home screen, and keeps your trips only in your own browser (use Export / Import to move them between devices). Timetables are estimates; always check the latest schedules before you go.
 
 ## 可以做什麼
 
@@ -17,6 +21,7 @@
 - **注意事項**：每個景點的交通與安全提醒
 - **多個行程**：每個行程有自己的名稱與日期，可拖拉排序、想去順序、去過打勾
 - **匯出／匯入**：把行程帶到另一台裝置
+- **中英文切換**：右上角按 English／中文
 
 ## 加到手機主畫面
 
