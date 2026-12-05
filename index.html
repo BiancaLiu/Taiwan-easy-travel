@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f4c55">
+<meta name="description" content="用公共交通排溫泉、瀑布、輕鬆騎腳踏車的台灣小旅行：建議行程、時刻表、Google 地圖路線、天氣與攜帶清單。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="湯旅手帖">
+<title>湯旅手帖</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 溫和、實用，像一本隨身的湯治手帖
+   IDEA: 車站時刻表＋湯屋暖簾——每個溫泉是一張乘車票卡
+   PICTURE: 行程規劃器本身；頂部湯色暖簾帶蒸氣
+   COLOUR/TYPE: 深湯青 #0f4c55、乳白硫磺 #f4f1e6、柿色 #e0643c；Noto Serif TC 標題＋Noto Sans TC 內文
+   LAYOUT: 頂部控制列→預設行程→左溫泉清單／右我的行程→季節表 */
+:root{color-scheme:light dark;--bg:light-dark(#f6f3ec,#0e181a);--ink:light-dark(#1b2526,#ece8dd);--mute:light-dark(#5d6866,#9fb0ad);--card:light-dark(#fffdf8,#142326);--line:light-dark(#e2dac8,#27393c);--water:light-dark(#0f4c55,#0a3137);--milk:#f4f1e6;--acc:#e0643c;--ok:light-dark(#f3cdb9,#6d3a28);--off:light-dark(#ece6d8,#1d2d30)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Noto Serif TC",serif;line-height:1.15;margin:0;text-wrap:balance}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--water);color:var(--milk);position:relative;overflow:hidden}
+header .wrap{position:relative;z-index:1}
+header h1{font-size:clamp(34px,5vw,52px);font-weight:800}
+header p{margin:8px 0 20px;opacity:.85;max-width:60ch}
+.steam{position:absolute;right:4vw;top:0;width:min(42vw,420px);height:100%;opacity:.35}
+@media(prefers-reduced-motion:no-preference){.steam path{animation:rise 6s ease-in-out infinite alternate}.steam path:nth-child(2){animation-delay:-2s}.steam path:nth-child(3){animation-delay:-4s}}
+@keyframes rise{to{transform:translateY(-14px)}}
+.ctrl{display:flex;flex-wrap:wrap;gap:12px}
+.ctrl label{display:flex;flex-direction:column;font-size:13px;gap:4px}
+select,button,textarea{font:inherit;font-size:16px;color:inherit}
+select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+header select{background:var(--milk);color:#1b2526;border:0;min-width:140px}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+button:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.presets{display:flex;gap:10px;overflow-x:auto;padding:16px max(5vw,16px);max-width:1240px;margin:0 auto;scroll-snap-type:x proximity}
+.preset{flex:none;text-align:left;padding:10px 14px;line-height:1.35;scroll-snap-align:start}
+.preset b{display:block}.preset small{color:var(--mute)}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px) 32px}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:26px;margin-bottom:12px}
+.spot{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+.spot summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.spot summary::-webkit-details-marker{display:none}
+.spot h3{font-size:20px}
+.meta{font-size:14px;color:var(--mute)}
+.hrs{font-weight:700;white-space:nowrap;text-align:right}
+.hrs small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.strip{grid-column:2/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px;margin-top:6px}
+.strip i{height:8px;border-radius:2px;background:var(--off)}.strip i.l1{background:var(--ok)}.strip i.l2{background:var(--acc)}
+.strip i.now{outline:2px solid var(--ink);outline-offset:1px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:99px;margin-left:6px;vertical-align:2px;font-family:"Noto Sans TC",sans-serif;font-weight:500}
+.t2{background:var(--acc);color:#fff}.t1{background:var(--ok)}.t0{background:var(--off);color:var(--mute)}
+.chk{width:44px;height:44px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--bg);font-weight:700;font-size:20px;color:transparent;align-self:center}
+.chk.on{background:var(--water);border-color:var(--water);color:var(--milk)}
+.spot.done h3{color:var(--mute)}.spot.done .stamp{display:inline-block}
+.stamp{display:none;font-size:13px;border:1.5px solid var(--acc);color:var(--acc);border-radius:6px;padding:0 6px;margin-left:6px;transform:rotate(-6deg);vertical-align:3px;font-family:"Noto Sans TC",sans-serif}
+.rk{grid-column:2/-1;display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;color:var(--mute)}
+.rk b{color:var(--acc);font-size:16px;margin-right:4px}.rk button{min-width:44px;padding:0 8px;min-height:36px}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px}
+.bar label{display:flex;align-items:center;gap:8px;font-size:15px}
+.bar input{width:20px;height:20px;accent-color:var(--acc)}
+.prog{font-size:15px}.prog b{color:var(--acc)}
+.body{padding:0 16px 16px;border-top:1px dashed var(--line)}
+.body dl{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:6px 10px;margin:14px 0}
+.body dt{color:var(--mute);font-size:14px}.body dd{margin:0}
+.route{border-left:3px solid var(--acc);padding:2px 0 2px 12px;margin:0}
+.xs{margin:0;padding-left:1.1em}.xs li{margin-bottom:4px}
+.warn{background:light-dark(#fff0e8,#3a2219);border-radius:10px;padding:10px 12px;font-size:14px;margin:10px 0}
+.trips{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.tl{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px;max-height:240px;overflow:auto}
+.tl button{width:100%;text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;line-height:1.3;padding:8px 12px}
+.tl button.on{border-color:var(--acc);background:light-dark(#fff3ec,#2b1c16)}
+.tl small{color:var(--mute);font-size:13px}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-family:"Noto Sans TC",sans-serif;font-weight:500;padding:2px 10px;border-radius:99px;background:var(--off);color:var(--mute);vertical-align:6px;margin-left:8px}
+.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.sync.ok{background:light-dark(#dcefe9,#163a35);color:light-dark(#0f4c55,#9fd8cc)}.sync.err{background:light-dark(#fde3da,#3a2219);color:var(--acc)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:8px}
+.seg button{border:0;border-radius:0;min-width:84px}.seg button[aria-pressed=true]{background:var(--water);color:var(--milk);font-weight:700}
+.pubhint{font-size:13px;color:var(--mute);margin:6px 0 0}
+.pubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.pub{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.pub h3{font-size:18px;margin-bottom:4px}.pub ol{margin:8px 0;padding-left:1.3em;font-size:14px}
+.ctx{position:fixed;z-index:20;width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);padding:16px}
+.ctx[hidden]{display:none}
+.ctx h3{font-size:20px;margin-bottom:2px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;border:2px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--acc)}
+.opt input{width:20px;height:20px;margin-top:3px;accent-color:var(--acc)}
+.opt b{display:block}.opt small{color:var(--mute);font-size:13px;display:block}
+.ctx .tf{margin-top:12px}
+.ctxbtn{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.tip{font-size:13px;color:var(--mute)}
+.vt{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.vt button{border:0;border-radius:0;min-width:96px}.vt button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:700}
+.tline{margin:10px 0 0;padding:0;list-style:none;border-top:1px dashed var(--line)}
+.tline li{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:2px 10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.tline time{font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tline .go b{display:block}.tline small{display:block;color:var(--mute);font-size:13px}
+.tline a{color:var(--water);font-weight:500;font-size:14px;white-space:nowrap}
+:root[data-theme=dark] .tline a{color:#9fd8cc}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .tline a{color:#9fd8cc}}
+.ov{margin:10px 0 0;font-size:15px;line-height:1.7}
+.ov time{font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+.miss{color:var(--acc);font-weight:500}
+.handle{touch-action:none;cursor:grab;min-width:44px;font-size:20px;line-height:1;color:var(--mute);padding:0 8px}
+.handle:active{cursor:grabbing}
+.dragging{opacity:.55;position:relative;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.drop-before{box-shadow:inset 0 3px 0 var(--acc)}.drop-after{box-shadow:inset 0 -3px 0 var(--acc)}
+.day.drop-in{border-style:dashed;border-color:var(--acc)}
+.maps{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:6px}
+.maps a{color:var(--water);font-weight:500}:root[data-theme=dark] .maps a{color:#9fd8cc}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .maps a{color:#9fd8cc}}
+.wx{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:14px;margin-top:8px;padding:6px 10px;border-radius:10px;background:light-dark(#e9f2f2,#16302f)}
+.wx b{font-size:15px}.wx small{color:var(--mute)}
+.pack{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.pack h3{font-size:18px;margin-bottom:4px}
+.pack ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 12px}
+.pack label{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-size:15px;cursor:pointer}
+.pack input{width:20px;height:20px;margin-top:2px;accent-color:var(--acc);flex:none}
+.pack small{display:block;color:var(--mute);font-size:13px}
+.pack label.got span{text-decoration:line-through;color:var(--mute)}
+.kind{background:var(--card);border-bottom:1px solid var(--line)}.kwrap{max-width:1240px;margin:0 auto;padding:16px max(5vw,16px) 0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.kwrap>b{font-family:'Noto Serif TC',serif;font-size:20px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{min-height:48px;font-size:17px}
+.tabs button{border-radius:99px;padding:0 18px;font-weight:500}
+.tabs button[aria-selected=true]{background:var(--water);border-color:var(--water);color:var(--milk);font-weight:700}
+.nt{margin:0;padding-left:1.1em}.nt li{margin-bottom:4px}
+.tline .nts{color:var(--acc);font-size:13px;display:block;margin-top:2px}
+.upd{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:14px;color:var(--mute);margin-top:14px}
+.upd button{background:transparent;color:var(--milk);border-color:rgba(244,241,230,.5)}
+header .upd{color:rgba(244,241,230,.85)}
+.static .seg,.static #pubHint,.static #pubBand{display:none}
+.mnav{display:none}
+@media(max-width:860px){.mnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--water);padding:6px max(8px,env(safe-area-inset-left)) calc(6px + env(safe-area-inset-bottom));gap:6px;box-shadow:0 -6px 20px rgba(0,0,0,.18)}
+.mnav button{flex:1;min-height:48px;border:0;background:transparent;color:var(--milk);font-size:15px;font-weight:500;border-radius:10px}
+.mnav button:active{background:rgba(255,255,255,.12)}
+body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}#toast{bottom:84px}}
+.io{display:grid;gap:8px;margin:0 0 12px}.io textarea{min-height:110px;font-size:14px}
+.tf{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.tf label{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+.tf input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.dt{color:var(--acc);font-weight:500;margin-left:6px;font-size:15px}
+.plan{position:sticky;top:12px;align-self:start}
+@media(max-width:860px){.plan{position:static;order:-1}}
+.day{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px;cursor:pointer}
+.day.on{border-color:var(--acc)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.dh b{font-family:"Noto Serif TC",serif;font-size:18px}
+.stop{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:8px 0;border-top:1px solid var(--line);margin-top:8px}
+.stop .leg{grid-column:1/-1;font-size:13px;color:var(--mute)}
+.stop .btns{display:flex;gap:4px;align-self:start}.stop .btns button{min-width:44px;padding:0 8px}
+.empty{color:var(--mute);font-size:14px;margin:8px 0 0}
+textarea{width:100%;min-height:56px;margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+.home{font-size:14px;color:var(--mute);margin:0 0 10px}
+.total{font-size:15px;margin:0 0 10px}
+.scroll{overflow-x:auto}
+table.cal{border-collapse:separate;border-spacing:3px;width:100%;min-width:640px;font-size:14px}
+.cal th{font-weight:500;color:var(--mute);white-space:nowrap}
+.cal th.nm{text-align:left;color:var(--ink);padding-right:8px}
+.cal th button{min-height:36px;padding:0 6px;width:100%;border:0;background:none;color:inherit;font-size:14px}
+.cal th.cur button{color:var(--acc);font-weight:700}
+.cal td{height:30px;border-radius:4px;background:var(--off)}.cal td.l1{background:var(--ok)}.cal td.l2{background:var(--acc)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin-top:10px}
+.legend span::before{content:"";display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px;background:var(--off)}
+.legend .a::before{background:var(--acc)}.legend .b::before{background:var(--ok)}
+footer{font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+footer a{color:inherit}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="band">
+  <svg class="steam" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#f4f1e6" stroke-width="5" stroke-linecap="round"><path d="M50 190c-20-30 20-50 0-80s20-50 0-80"/><path d="M100 190c-20-30 20-50 0-80s20-50 0-80"/><path d="M150 190c-20-30 20-50 0-80s20-50 0-80"/></g></svg>
+  <div class="wrap">
+    <h1>湯旅手帖</h1>
+    <p>泡溫泉、看瀑布、輕鬆騎腳踏車，全部用公共交通排行程。選好出發地和月份，挑一種玩法和建議行程，再自己調整。</p>
+    <div class="ctrl">
+      <label>從哪裡出發<select id="origin"></select></label>
+      <label>想去的月份<select id="month"></select></label>
+    </div>
+    <div class="upd"><span id="updTxt">景點消息與天氣每週六早上自動更新</span><button id="updBtn">立即更新</button></div>
+    <p class="upd" id="updHelp" hidden></p>
+  </div>
+</header>
+
+<div class="kind" id="kindTop"><div class="kwrap"><b>想玩哪一種？</b><div class="tabs" role="tablist" aria-label="旅遊類型"><button role="tab" data-cat="onsen">泡溫泉</button><button role="tab" data-cat="fall">看瀑布</button><button role="tab" data-cat="bike">騎腳踏車</button></div><span class="meta" id="kindNote">下面是這一類的建議行程，點一下就會建立成你的行程，再自己修改。</span></div></div>
+<div class="presets" id="presets" aria-label="預設行程"></div>
+
+<main>
+  <section id="spotsTop">
+    <h2 id="listTitle">溫泉地</h2>
+    <div class="bar">
+      <label>排序<select id="sort"><option value="season">當月季節推薦</option><option value="prio">我的想去順序</option><option value="time">交通時間最短</option></select></label>
+      <label><input type="checkbox" id="hideDone">隱藏去過的</label>
+      <span class="prog" id="prog"></span>
+    </div>
+    <p class="meta" id="sortNote"></p>
+    <p class="tip">小技巧：在景點卡片上按右鍵（手機長按），可以直接挑一個建議行程。</p>
+    <div id="spots"></div>
+  </section>
+  <aside class="plan" id="planTop">
+    <h2>我的行程<span class="sync" id="sync">連線中…</span></h2>
+    <div class="trips">
+      <ul class="tl" id="tripList"></ul>
+      <div class="tf">
+        <label>行程名稱<input id="tName" maxlength="40"></label>
+        <label>出發日期<input type="date" id="tDate"></label>
+        <label>每天出發時間<input type="time" id="tT0" step="300"></label>
+      </div>
+      <div class="row" style="margin-bottom:0">
+        <button id="newTrip">＋ 新行程</button><button id="dupTrip">複製這個行程</button><button id="delTrip">刪除</button>
+      </div>
+      <div class="seg" role="group" aria-label="這個行程的公開設定"><button id="vPriv" aria-pressed="true">私密</button><button id="vPub" aria-pressed="false">公開</button></div>
+      <p class="pubhint" id="pubHint"></p>
+    </div>
+    <div class="row" style="align-items:center"><div class="vt" role="group" aria-label="行程檢視"><button id="vSum" aria-pressed="true">大行程</button><button id="vDet" aria-pressed="false">詳細行程</button></div></div>
+    <p class="meta">點選某一天讓它變成「編輯中」，再按景點卡片裡的「加入行程」。按住 ⠿ 可以拖曳調整順序，也能拖到別天。時刻是依班次與車程推算的建議，出發前請再查即時時刻。</p>
+    <p class="total" id="total"></p>
+    <div id="days"></div>
+    <p class="home" id="home"></p>
+    <div class="io" id="io" hidden><label class="meta" for="ioTxt">把從別台裝置「匯出」的文字貼在這裡：</label><textarea id="ioTxt" spellcheck="false"></textarea><div class="row" style="margin:0"><button class="pri" id="ioOk">匯入</button><button id="ioNo">取消</button></div></div>
+    <div class="pack" id="pack"></div>
+    <div class="row">
+      <button id="addDay">＋ 新增一天</button>
+      <button id="delDay">刪除最後一天</button>
+      <button id="clear">清空</button>
+      <button id="exp">匯出全部行程</button>
+      <button id="imp">匯入行程</button>
+      <button class="pri" id="copy">複製行程文字</button>
+    </div>
+  </aside>
+</main>
+
+<section class="band" style="padding-top:8px" id="pubBand">
+  <div class="wrap">
+    <h2>公開的溫泉行程</h2>
+    <p class="meta" id="pubNote">設成「公開」的行程會出現在這裡，看得到這個網站的人都能參考或複製。</p>
+    <div class="pubs" id="pubs"></div>
+  </div>
+</section>
+<section class="band" style="padding-top:8px" id="calTop">
+  <div class="wrap">
+    <h2>什麼季節去哪裡</h2>
+    <p class="meta">點月份可以直接切換上方的推薦。</p>
+    <div class="scroll"><table class="cal" id="cal"></table></div>
+    <div class="legend"><span class="a">最推薦</span><span class="b">也適合</span><span>非旺季（仍可泡）</span></div>
+  </div>
+</section>
+
+<footer class="band">
+  <div class="wrap">
+    <p>全台冬季另有「2026–2027 台灣好湯」活動，雙 11 曾開賣限量 1 元泡湯券、指定套票 299 元起，可到觀光署台灣好湯官網看各區優惠。</p>
+    <p>溫泉名單與泉質整理自<a href="https://www.storm.mg/article/11185495">風傳媒〈網路聲量十大溫泉〉</a>；「最新補充」取自 2025–2026 年的新聞與旅遊網站（自由時報、TVBS、微笑台灣、Trip.com、遠見、uptogo 等），太平山交通參考林業保育署宜蘭分署與國光客運公告的報導。交通時間為公共運輸的粗估（含轉乘），班次、票價與園區開放狀況常會變動，出發前請到台鐵、高鐵、國光客運及各風景區官網確認。</p>
+  </div>
+</footer>
+<div class="ctx" id="ctx" hidden role="dialog" aria-modal="false" aria-labelledby="ctxT">
+  <h3 id="ctxT"></h3>
+  <p class="tip" id="ctxSub"></p>
+  <form id="ctxF">
+    <div id="ctxOpts"></div>
+    <div class="tf"><label>行程名稱<input id="ctxName" maxlength="40"></label><label>出發日期<input type="date" id="ctxDate"></label></div>
+    <div class="ctxbtn"><button type="button" id="ctxNo">取消</button><button type="submit" class="pri">確定，建立新行程</button></div>
+  </form>
+</div>
+<nav class="mnav" aria-label="快速切換"><button data-go="kindTop">建議行程</button><button data-go="spotsTop">景點</button><button data-go="planTop">我的行程</button><button data-go="calTop">季節</button></nav>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const ORIG={tp:'台北',ty:'桃園',hc:'新竹',tc:'台中',cy:'嘉義',tn:'台南',ks:'高雄',yl:'宜蘭',hl:'花蓮',tt:'台東'};
+const OK=Object.keys(ORIG);
+const HUB={hualien:'花蓮',taipei:'台北',yilan:'宜蘭／羅東',taichung:'高鐵台中站',chiayi:'高鐵嘉義站',zuoying:'高鐵左營站',taitung:'台東／知本'};
+const HUBO={hualien:'hl',taipei:'tp',yilan:'yl',taichung:'tc',chiayi:'cy',zuoying:'ks',taitung:'tt'};
+// 出發地 → 轉運樞紐 的大眾運輸粗估（小時）
+const H={
+ taipei:  {tp:0,ty:.5,hc:.6,tc:1,cy:1.4,tn:1.8,ks:1.7,yl:1.1,hl:2.2,tt:3.8},
+ yilan:   {tp:1.1,ty:1.8,hc:1.9,tc:2.4,cy:2.8,tn:3.2,ks:3.3,yl:0,hl:1.3,tt:2.8},
+ taichung:{tp:1,ty:.6,hc:.4,tc:0,cy:.4,tn:.7,ks:.8,yl:2.4,hl:3.4,tt:3.5},
+ chiayi:  {tp:1.4,ty:1.1,hc:.9,tc:.4,cy:0,tn:.4,ks:.5,yl:2.8,hl:3.8,tt:3.2},
+ zuoying: {tp:1.7,ty:1.4,hc:1.2,tc:.8,cy:.5,tn:.3,ks:0,yl:3.3,hl:4.2,tt:2.5},
+ taitung: {tp:3.8,ty:4.2,hc:4.3,tc:3.3,cy:3,tn:2.8,ks:2.4,yl:2.8,hl:1.5,tt:0},
+ hualien: {tp:2.2,ty:2.7,hc:2.8,tc:3.3,cy:3.7,tn:3.6,ks:3.4,yl:1.3,hl:0,tt:1.5}
+};
+function hubText(o,hub){
+  if(H[hub][o]===0)return '';
+  const e=o==='hl'||o==='tt';
+  switch(hub){
+   case 'taipei':return o==='ty'?'機場捷運或高鐵到台北車站':o==='yl'?'葛瑪蘭／首都客運經雪隧到台北':e?'台鐵普悠瑪／自強號北上到台北':'高鐵北上到台北站';
+   case 'yilan':return o==='tp'?'台北轉運站搭葛瑪蘭／首都客運，或台鐵到宜蘭、羅東':e?'台鐵北上到羅東／宜蘭':'高鐵到南港站，轉台鐵到宜蘭／羅東';
+   case 'taichung':return (o==='yl'||o==='hl')?'台鐵到台北，轉高鐵到台中站':o==='tt'?'台鐵南迴線到新左營，轉高鐵到台中站':'高鐵到台中站';
+   case 'chiayi':return (o==='yl'||o==='hl')?'台鐵到台北，轉高鐵到嘉義站':o==='tt'?'台鐵南迴線到新左營，轉高鐵到嘉義站':'高鐵到嘉義站';
+   case 'zuoying':return o==='yl'?'台鐵／客運到台北，轉高鐵到左營站':e?'台鐵南迴線到枋寮站（或新左營）':'高鐵到左營站';
+   case 'hualien':return o==='tp'?'台鐵普悠瑪／自強號往花蓮':(o==='ty'||o==='hc')?'先到台北，轉台鐵往花蓮':o==='yl'?'台鐵南下花蓮':o==='tt'?'台鐵北上花蓮':'高鐵到台北，轉台鐵往花蓮';
+   case 'taitung':return ['tc','cy','tn','ks'].includes(o)?'高鐵／台鐵到新左營，轉台鐵南迴線到知本站':(o==='ty'||o==='hc')?'台鐵到台北／松山，轉普悠瑪／自強號南下到知本站':'台鐵普悠瑪／自強號南下到知本站或台東站';
+  }
+}
+// 季節：1–12 月，2=最推薦 1=也適合 0=非旺季
+const SPOTS=[
+ {id:'jiaoxi',cat:'onsen',nt:["湯圍溝公共浴池是男女分開的裸湯，旁邊的泡腳池免費", "週日傍晚國道 5 號塞車，客運回台北會慢很多"],x:["2026「冬戀蘭陽溫泉季」預計 11 月中辦到 2027 年 2 月底，12/6 有開幕踩街嘉年華，12 月還有溫泉美食市集"],rank:1,n:'礁溪溫泉',c:'宜蘭縣礁溪鄉',hub:'yilan',lm:.2,last:'台鐵礁溪站下車，步行 5–10 分鐘到溫泉區（台北轉運站也有直達礁溪的客運）',q:'碳酸氫鈉泉，無色無味，有「美人湯」之稱',f:'少見的平地溫泉，免費泡腳池、公共浴池、露天池多，下車就能泡',see:'湯圍溝溫泉公園、礁溪溫泉公園、五峰旗瀑布',s:[2,2,1,1,0,0,0,0,0,1,2,2],sn:'11–3 月最舒服，冬天人氣最旺',plan:'下午湯圍溝泡腳 → 晚上住溫泉飯店 → 隔天早上去五峰旗瀑布'},
+ {id:'guguan',cat:'onsen',nt:["153 班次少，回程末班車出發前先查好", "颱風、豪雨後台 8 線可能封路，出發前看公路局路況"],x:["2026 山谷燈光節谷關場已在 11/1 結束；12/5–2027/1/3 換梨山場接力（豐原客運 865 從豐原經谷關到梨山）", "「2026–2027 台灣好湯」299 元溫泉通用券已開賣；住宿送森林遊樂區半票的優惠到 10/31 已結束"],rank:2,n:'谷關溫泉',c:'台中市和平區',hub:'taichung',lm:1.8,last:'高鐵台中站搭豐原客運 153，或台鐵豐原站搭 207，直達谷關',q:'弱鹼性碳酸氫鈉泉，清澈滑順',f:'大甲溪谷裡的山中湯鄉，泡湯配森林步道',see:'谷關溫泉公園、谷關吊橋、周邊森林步道',s:[2,2,1,0,0,0,0,0,0,1,2,2],sn:'秋冬最適合；夏季颱風季要留意台 8 線路況',plan:'中午前到谷關 → 吊橋、步道散步 → 傍晚泡湯住一晚'},
+ {id:'beitou',cat:'onsen',nt:["地熱谷水溫很高，不能碰泉水", "北投溫泉博物館週一休館"],rank:3,n:'北投溫泉',c:'台北市北投區',hub:'taipei',lm:.5,last:'捷運淡水信義線到北投站，轉新北投支線到新北投站',q:'硫磺泉（白磺、青磺、鐵磺），顏色、氣味各不同',f:'1896 年日治時期開發的老湯區，捷運直達，當天來回最方便',see:'地熱谷、北投溫泉博物館、北投公園',s:[2,2,1,1,0,0,0,0,0,1,2,2],sn:'全年可去，冬天泡腳最暖',plan:'溫泉博物館 → 地熱谷 → 北投公園 → 公共浴池或湯屋'},
+ {id:'sizhong',cat:'onsen',nt:["四重溪溫泉公園的泡腳池週三公休", "秋冬落山風很強，走路、騎車要注意"],x:["2026 四重溪溫泉季：2026/12/4–2027/3/1，有日式燈飾、溫泉市集、郵輪巴士、溫泉路跑", "四重溪溫泉公園有免費泡腳池，開放 08:00–18:00、週三公休", "可順遊牡丹水庫（台灣最南的水庫）", "前一季溫泉季有活動接駁車，從恆春轉運站或枋寮站往返；今年請以官方公告為準"],rank:4,n:'四重溪溫泉',c:'屏東縣車城鄉',hub:'zuoying',lm:2.5,last:'台鐵枋寮站搭 518 公車到四重溪；或高鐵左營站搭台灣好行墾丁快線（9189）到恆春轉運站，再轉 201／302 公車；班次少，出發前先查',q:'弱鹼性碳酸氫鈉泉，清澈滑順',f:'日治時期開發的南台灣老湯，冬季溫泉季有燈光、音樂與市集',see:'車城福安宮、石門古戰場、海口港',s:[2,2,1,0,0,0,0,0,0,1,1,2],sn:'冬季最佳；秋冬落山風強，注意保暖',plan:'下午到車城拜福安宮 → 入住四重溪 → 隔天石門古戰場、海口港'},
+ {id:'wulai',cat:'onsen',nt:["849 假日排隊人多，山路彎多容易暈車", "大雨後新烏路可能有落石，出發前看路況"],x:["849 公車約 10–15 分一班；假日新店站排隊人多，可提早在景美或大坪林站轉乘比較有位子", "山路彎多，容易暈車的人先準備", "烏來觀光台車還在營運，約 50 元可坐到瀑布站"],rank:5,n:'烏來溫泉',c:'新北市烏來區',hub:'taipei',lm:1,last:'捷運新店站轉 849 公車到烏來總站（約 40 分鐘）',q:'碳酸氫鈉泉，清澈滑順，也稱「美人湯」',f:'南勢溪畔的泰雅族山城，可吃馬告、山菜料理',see:'烏來老街、烏來瀑布、泰雅族文化',s:[2,2,2,1,0,0,0,0,0,1,2,2],sn:'冬季最佳，2–3 月還能順便賞櫻',plan:'老街吃午餐 → 烏來瀑布 → 溪畔泡湯，可當天來回或住一晚'},
+ {id:'zhiben',cat:'onsen',nt:["知本站到溫泉區約 5–6 公里，客運班次少，先約好飯店接駁", "森林遊樂區要門票，颱風過後可能封園"],x:["鼎東客運 8129／8131 從台東市區或知本站到溫泉區約 20 分鐘，但班次少", "多數溫泉飯店有接駁車，訂房時先預約最方便"],rank:6,n:'知本溫泉',c:'台東縣卑南鄉',hub:'taitung',lm:.4,last:'台鐵知本站下車；溫泉區距車站約 5–6 公里，轉鼎東客運或計程車（約 15 分鐘）',q:'弱鹼性碳酸氫鈉泉，清澈滑順',f:'溫泉飯店集中，旁邊就是森林遊樂區',see:'知本國家森林遊樂區、知本森林步道、知本瀑布',s:[2,2,1,0,0,0,0,0,0,1,2,2],sn:'冬天台東溫暖少雨，最適合；夏季颱風季要留意',plan:'早上走知本森林遊樂區 → 下午入住泡湯 → 隔天去台東市區或回程'},
+ {id:'guanziling',cat:'onsen',nt:["台灣好行班次不多，回程時間先查好", "泥漿溫泉容易沾在泳衣上，建議穿深色泳衣"],x:["近年秋天有溫泉美食節（2025 年是 10/18–11/24），今年日期請查台南市觀光旅遊局"],rank:7,n:'關子嶺溫泉',c:'台南市白河區',hub:'chiayi',lm:1.2,last:'高鐵嘉義站搭台灣好行關子嶺線直達；或台鐵新營站轉黃線公車',q:'泥漿溫泉，灰黑色、觸感滑膩，全台少見',f:'可順遊東山咖啡，晚餐吃甕仔雞',see:'水火同源、碧雲寺、東山咖啡',s:[2,2,1,0,0,0,0,0,1,2,2,2],sn:'秋冬最佳；秋天常有溫泉美食節',plan:'到站先吃甕仔雞 → 水火同源 → 晚上泡泥漿溫泉'},
+ {id:'yangming',cat:'onsen',nt:["硫磺泉不要一次泡太久，10–15 分鐘起來休息一下", "硫磺會讓銀飾變黑，先拿下來"],rank:8,n:'陽明山溫泉',c:'台北市北投、士林區',hub:'taipei',lm:.8,last:'捷運劍潭站搭紅 5，或士林站搭 260 上陽明山；行義路溫泉從石牌站轉小 8 或 508',q:'硫磺泉；白磺泉呈乳白色、帶淡淡硫磺味',f:'在國家公園裡，泡湯可搭配健行與花季',see:'陽明山國家公園步道、竹子湖、擎天崗',s:[2,2,2,1,0,0,0,0,0,1,2,2],sn:'2–3 月櫻花、3–4 月竹子湖海芋、10–11 月芒草',plan:'早上走步道或擎天崗 → 中午竹子湖 → 下午泡白磺泉'},
+ {id:'puli',cat:'onsen',nt:["假日往日月潭的客運人多，回程預留排隊時間", "埔里酒廠假日人潮多"],x:["南投溫泉季串聯埔里、東埔、北港溪（2025 年是 9–11 月）"],rank:9,n:'埔里溫泉',c:'南投縣埔里鎮',hub:'taichung',lm:1,last:'高鐵台中站轉南投客運／全航客運往埔里、日月潭（約 1 小時）',q:'碳酸氫鈉泉，清澈滑順，也稱「美人湯」',f:'適合 1–2 天，可和日月潭排在一起',see:'日月潭、埔里酒廠、桃米生態村',s:[2,1,1,1,0,0,0,0,0,1,2,2],sn:'秋冬最舒服，春天也不錯',plan:'上午日月潭 → 下午埔里酒廠 → 晚上泡湯，隔天桃米生態村'},
+ {id:'jinshan',cat:'onsen',nt:["硫磺泉會讓銀飾、手錶變色，泡之前先拿下", "冬天東北季風強，海邊風大"],x:["2026 金山萬里溫泉季 10/3 開跑，辦到 2027 年 3 月", "即日起到 2027/2/28，在 12 家合作旅館單筆消費滿 500 元，登錄發票可抽溫泉住宿券、泡湯券"],rank:10,n:'金山溫泉',c:'新北市金山區',hub:'taipei',lm:1.2,last:'台北轉運站或捷運沿線搭國光客運 1815 往金山；也可從淡水搭台灣好行皇冠北海岸線',q:'硫磺泉、碳酸泉、鐵泉都有，還有少見的海底溫泉',f:'北海岸小鎮，泡湯配海景與漁港海鮮',see:'金山老街、野柳地質公園、龜吼漁港',s:[2,2,1,0,0,0,0,0,1,2,2,2],sn:'冬季東北季風濕冷，最適合泡湯；秋天是萬里蟹季',plan:'野柳地質公園 → 龜吼漁港吃海鮮 → 金山老街 → 泡湯'},
+ {id:'taiping',cat:'onsen',nt:["專車每天只有一班，錯過就沒有車；平日專車要預約", "山上溫差大、冬天可能結冰，帶足保暖衣物", "住太平山莊要提早訂房"],x:["台灣山毛櫸步道約 10 月下旬到 11 月中轉金黃；2026 年 10/24–11/22 假日有車輛管制", "蹦蹦車 2025/10/1 全線恢復通車，太平山站 07:30–14:30 每小時一班（假日有加班車），來回全票 180 元", "11 月到隔年 2 月是看日出的季節；2026 年 2 月寒流曾降到 -1°C、出現霧淞，記得帶厚外套"],rank:0,n:'太平山莊・鳩之澤溫泉',c:'宜蘭縣大同鄉',hub:'yilan',lm:2.5,last:'宜蘭轉運站 07:40／羅東轉運站 08:00 搭國光客運 1750（假日 1750A），約 2.5 小時上太平山莊；每天只有一班，下午下山途中會停鳩之澤',q:'鳩之澤：弱鹼性碳酸氫鈉泉，有溫泉槽可以煮蛋',f:'海拔約 1,950 公尺的森林山莊，住一晚可看雲海與星空；鳩之澤是山腳的森林溫泉',see:'見晴懷古步道、太平山莊紅葉階梯（4–9 月紫葉槭）、鳩之澤溫泉煮蛋、翠峰湖（需另轉接駁）',s:[1,1,1,2,2,1,1,1,1,2,2,1],sn:'4–6 月新葉、10 月下旬到 11 月山毛櫸金黃最美；11–2 月可看日出，但很冷',plan:'搭早班專車上山 → 見晴懷古步道 → 住太平山莊 → 隔天搭專車下山，在鳩之澤泡湯煮蛋',warn:'專車每天只有一班，前一晚建議住羅東或礁溪。2026 年 3–4 月曾因道路復建局部休園、專車只開到鳩之澤；出發前請查林業保育署與國光客運最新公告，住太平山莊要提早訂房。'},
+ {id:'suao',cat:'onsen',rank:0,n:'蘇澳冷泉',c:'宜蘭縣蘇澳鎮',hub:'yilan',lm:.5,last:'台鐵蘇澳站下車，出站步行約 5 分鐘（約 300 公尺）',q:'低於 22°C 的碳酸冷泉，池底不斷冒細氣泡，像泡在汽水裡',f:'台灣少見的冷泉，有男女露天大眾池和個人池；夏天最消暑',see:'蘇澳冷泉公園、南方澳漁港、冷泉羊羹',s:[0,0,1,1,2,2,2,2,2,1,0,0],sn:'5–9 月最適合；冬天泡也會很快發熱',plan:'泡冷泉 → 買冷泉羊羹 → 南方澳漁港吃海鮮',nt:["剛下水會覺得冷，泡約 5 分鐘身體就會發熱","有心血管疾病的人，泡之前先問過醫師"]},
+ {id:'ruisui',cat:'onsen',rank:0,n:'瑞穗溫泉',c:'花蓮縣瑞穗鄉',hub:'hualien',lm:1.2,last:'台鐵瑞穗站下車，轉計程車或溫泉旅館接駁（約 10 分鐘）',q:'含鐵質的碳酸鹽泉，有金黃色結晶，被稱為「黃金湯」「英雄泉」',f:'百年溫泉鄉，可順遊牧場喝鮮奶、騎單車逛縱谷',see:'瑞穗牧場、富源國家森林遊樂區（蝴蝶谷）、瑞穗溫泉公園',s:[2,2,1,0,0,0,0,0,0,2,2,2],sn:'秋冬最佳；秋天有花蓮太平洋溫泉季',plan:'中午到瑞穗 → 瑞穗牧場喝鮮奶 → 傍晚泡黃金湯住一晚',nt:["瑞穗站到溫泉區要轉計程車或接駁，先約好","富源蝴蝶谷的接駁車目前只載住宿旅客"],x:["2026 花蓮太平洋溫泉季（10/17–11/15）已結束，明年秋天再看","富源蝴蝶谷委外重新整理後重新開放，溫泉與步道陸續開放"]},
+ {id:'antong',cat:'onsen',rank:0,n:'安通溫泉',c:'花蓮縣玉里鎮',hub:'hualien',lm:1.6,last:'台鐵玉里站下車，轉計程車或旅館接駁（約 15 分鐘）',q:'泉質透明細緻，泡完皮膚滑嫩，被稱為「美人湯」',f:'縱谷裡安靜的老湯，有日式招待所改建的溫泉旅館',see:'玉里麵、赤科山（8–9 月金針花）、玉里鐵馬道',s:[2,2,1,0,0,0,0,1,1,2,2,2],sn:'秋冬最佳；8–9 月可順遊赤科山金針花',plan:'玉里站吃玉里麵 → 入住安通泡湯 → 隔天騎玉里鐵馬道',nt:["玉里站到安通約 15 分鐘車程，建議預約旅館接駁","溫泉區周邊吃的少，晚餐先在玉里解決"]},
+ {id:'shifen',cat:'fall',rank:0,n:'十分瀑布',c:'新北市平溪區',hub:'taipei',lm:1.5,last:'捷運木柵站搭台灣好行 795 到十分遊客中心，再走十分友善步道約 15 分鐘；也可搭台鐵平溪線到十分站',q:'台灣最大的簾幕式瀑布，有「台灣尼加拉瀑布」之稱',f:'十分友善步道用平緩坡道取代階梯，長輩、嬰兒車也好走',see:'十分老街放天燈、觀瀑吊橋、菁桐車站',s:[1,1,1,2,2,2,1,1,1,2,2,1],sn:'春天和秋天最舒服；夏天水量大但颱風季常封園',plan:'走友善步道看瀑布 → 觀瀑吊橋看火車 → 十分老街放天燈',nt:["颱風、豪雨過後常會封園，出發前先查","795 公車山路彎多，容易暈車的人先吃藥"],x:["平溪線 2026/1/31 已全線復駛；但豪雨時三貂嶺–菁桐段可能暫停，出發前查台鐵公告"]},
+ {id:'wufengqi',cat:'fall',rank:0,n:'五峰旗瀑布',c:'宜蘭縣礁溪鄉',hub:'yilan',lm:.4,last:'到礁溪轉運站或礁溪車站後，搭計程車約 10 分鐘',q:'三層瀑布，氣勢大、負離子多',f:'步道輕鬆好走，適合配礁溪溫泉一起玩',see:'礁溪溫泉、湯圍溝公園',s:[1,1,1,2,2,2,2,2,2,1,1,1],sn:'春夏水量最豐沛',plan:'上午看瀑布 → 中午回礁溪吃飯 → 下午泡溫泉',nt:["雨後步道濕滑，上層步道有時因落石封閉","夏天蚊子多，帶防蚊液"]},
+ {id:'wulaifall',cat:'fall',rank:0,n:'烏來瀑布',c:'新北市烏來區',hub:'taipei',lm:1.0,last:'849 到烏來總站，走過覽勝大橋，搭烏來台車（約 50 元）到瀑布站',q:'落差約 80 公尺的瀑布，可搭全台僅存的觀光台車前往',f:'看完瀑布直接回烏來老街泡湯，一天剛好',see:'烏來老街、泰雅民族博物館、烏來溫泉',s:[1,1,2,2,2,2,2,2,1,1,2,1],sn:'2–3 月有櫻花，春夏水量大',plan:'搭台車到瀑布 → 老街吃午餐 → 下午泡烏來溫泉',nt:["台車假日排隊人多，早點到","瀑布周邊山壁偶有落石，不要靠近溪邊"]},
+ {id:'neidong',cat:'fall',rank:0,n:'內洞瀑布',c:'新北市烏來區',hub:'taipei',lm:1.4,last:'849 到烏來總站，轉計程車約 10–15 分鐘到內洞國家森林遊樂區（單程約 400 元）',q:'三層瀑布群，森林步道負離子很高',f:'步道平緩，是夏天消暑的森林浴',see:'信賢吊橋、烏來瀑布、烏來溫泉',s:[1,1,1,2,2,2,2,2,1,1,1,1],sn:'春夏最舒服',plan:'上午走內洞觀瀑步道 → 回烏來吃午餐 → 泡湯',nt:["烏來到內洞沒有方便的公車，計程車單程約 400 元，可在烏來總站搭","園區要買門票，颱風過後可能封園"]},
+ {id:'sandiao',cat:'fall',rank:0,n:'三貂嶺瀑布群',c:'新北市瑞芳區',hub:'taipei',lm:1.0,last:'台鐵區間車到三貂嶺站（台北出發約 1 小時），出站沿鐵道旁小路走到步道口',q:'合谷、摩天、枇杷洞三座瀑布，沿途看火車與溪谷',f:'車站沒有公路可到，很有秘境感；步道來回約 3 小時，有上下坡',see:'三貂嶺車站、猴硐貓村',s:[1,1,1,2,2,2,1,1,1,2,2,1],sn:'春秋最好走；雨後濕滑',plan:'上午走瀑布步道 → 回程在猴硐站下車逛貓村',nt:["三貂嶺站沒有公路可到，只能搭火車","步道有上下坡、雨後很滑，要穿防滑鞋；想完全輕鬆的人不建議","出站要跨過鐵軌，先停、看、聽再走"]},
+ {id:'fulong',cat:'bike',rank:0,n:'福隆・舊草嶺環狀線',c:'新北市貢寮區',hub:'taipei',lm:1.3,last:'台鐵福隆站出站，車站前就有多家自行車出租店',q:'福隆站 → 舊草嶺隧道 → 海岸 → 三貂角燈塔 → 卯澳漁村 → 福隆，一圈約 20 公里；只騎隧道來回約 9 公里也很好玩',f:'隧道裡涼爽、海岸路段平緩，累了隨時折返',see:'舊草嶺隧道、三貂角燈塔、馬崗漁港、福隆便當',s:[1,1,2,2,2,1,1,1,2,2,2,1],sn:'春秋最舒服；冬天東北季風強，夏天很曬',plan:'租車騎舊草嶺隧道 → 海岸線看海 → 回福隆吃便當',nt:["租車要押證件","冬天東北季風大，騎海岸段會比較吃力，可以只騎隧道來回"]},
+ {id:'dongshan',cat:'bike',rank:0,n:'冬山河自行車道',c:'宜蘭縣冬山鄉、五結鄉',hub:'yilan',lm:.4,last:'到羅東站前或冬山河親水公園周邊租車，沿河堤騎',q:'羅東 → 冬山河親水公園 → 國立傳統藝術中心，河堤平坦，約 10–15 公里',f:'一路平坦、看得到蘭陽平原和龜山島方向的田野',see:'冬山河親水公園、傳藝中心、羅東夜市',s:[1,1,2,2,2,1,1,1,2,2,2,1],sn:'春秋最舒服',plan:'上午騎冬山河 → 中午傳藝中心 → 晚上羅東夜市',nt:["河堤沒什麼遮蔭，夏天要防曬","傳藝中心要買門票"]},
+ {id:'sunmoon',cat:'bike',rank:0,n:'日月潭向山自行車道',c:'南投縣魚池鄉',hub:'taichung',lm:1.5,last:'高鐵台中站 5 號出口搭南投客運 6670 往日月潭，在水社下車租車',q:'水社 → 向山遊客中心 → 永結同心橋，湖畔木棧道單程約 3 公里',f:'貼著湖面騎，風景最美；可接著搭纜車或遊艇',see:'向山遊客中心、日月潭纜車、伊達邵',s:[2,2,2,2,1,1,1,1,1,2,2,2],sn:'秋冬到春天最舒服',plan:'上午騎向山 → 中午伊達邵 → 下午去埔里泡湯',nt:["向山段有小上坡，可租電動輔助車比較輕鬆","假日湖畔人多，騎慢一點"]},
+ {id:'houfeng',cat:'bike',rank:0,n:'后豐鐵馬道・東豐綠廊',c:'台中市后里區、豐原區',hub:'taichung',lm:.7,last:'台鐵后里站或豐原站下車，站前就有租車店',q:'后里 → 花樑鋼橋 → 9 號舊鐵道隧道 → 豐原，后豐段約 4.5 公里，可接東豐綠廊',f:'舊鐵道改建，坡度平緩，有鐵橋和隧道',see:'花樑鋼橋、9 號隧道、東豐綠廊果園',s:[2,2,2,2,1,1,1,1,1,2,2,2],sn:'秋冬到春天最舒服',plan:'后里站租車 → 騎到花樑鋼橋、隧道 → 豐原吃廟東小吃',nt:["假日人很多，鐵橋段要騎慢","后豐段騎到花樑鋼橋就折返，就是很輕鬆的半天"]},
+ {id:'chishang',cat:'bike',rank:0,n:'池上伯朗大道',c:'台東縣池上鄉',hub:'hualien',lm:1.5,last:'台鐵池上站下車，站前很多自行車出租店',q:'池上站 → 伯朗大道 → 金城武樹 → 大坡池，約 10 公里，筆直的田間小路',f:'整片稻田配海岸山脈，最有「慢慢騎看風景」的感覺',see:'伯朗大道、金城武樹、大坡池、池上便當',s:[1,1,1,1,1,2,2,1,1,2,2,1],sn:'6–7 月、10–11 月稻浪最美',plan:'租車騎伯朗大道 → 大坡池 → 吃池上便當',nt:["伯朗大道沒有汽車，但有觀光馬車和電動車，注意左右","秋收時節人很多"]},
+ {id:'guanshan',cat:'bike',rank:0,n:'關山環鎮自行車道',c:'台東縣關山鎮',hub:'hualien',lm:1.7,last:'台鐵關山站下車，站前有自行車出租',q:'環鎮一圈約 12 公里，經過稻田、親水公園，路況平緩',f:'比池上人少、更悠閒',see:'關山親水公園、關山便當、池上（一站之隔）',s:[1,1,1,1,1,2,2,1,1,2,2,1],sn:'6–7 月、10–11 月稻浪最美',plan:'上午騎環鎮車道 → 吃關山便當 → 下午搭火車到池上',nt:["夏天中午很曬，早上或傍晚騎最舒服","可以和池上排同一天，兩站火車約 10 分鐘"]},
+ {id:'tamsui',cat:'bike',rank:0,n:'淡水金色水岸・八里左岸',c:'新北市淡水區、八里區',hub:'taipei',lm:.8,last:'捷運淡水站出站租 YouBike，沿金色水岸騎；可搭渡輪過河騎八里左岸',q:'淡水站 → 金色水岸 → 漁人碼頭約 5 公里；或渡輪到八里，騎左岸到十三行博物館',f:'捷運就到、平坦好騎，傍晚看夕陽最美',see:'淡水老街、漁人碼頭情人橋、八里左岸',s:[1,1,2,2,2,1,1,1,2,2,2,1],sn:'春秋傍晚最舒服',plan:'下午到淡水 → 騎到漁人碼頭看夕陽 → 老街吃晚餐',nt:["假日淡水站的 YouBike 可能借不到，可在前一站紅樹林借","河邊傍晚風大，帶件薄外套"]}
+];
+const BY=Object.fromEntries(SPOTS.map(s=>[s.id,s]));
+const PRE=[
+ {n:'北投一日湯',d:'台北出發・1 天',o:'tp',days:[{stops:['beitou'],note:'中午出發，泡完回家吃晚餐'}]},
+ {n:'陽明山＋金山',d:'硫磺泉北海岸・2 天 1 夜',o:'tp',days:[{stops:['yangming'],note:'住陽明山或下山回市區'},{stops:['jinshan'],note:'野柳、龜吼漁港順遊'}]},
+ {n:'礁溪＋太平山莊',d:'宜蘭森林雙湯・3 天 2 夜',o:'tp',days:[{stops:['jiaoxi'],note:'住礁溪或羅東，隔天趕 08:00 羅東專車'},{stops:['taiping'],note:'夜宿太平山莊，看星空'},{stops:['taiping'],note:'搭專車下山，鳩之澤泡湯煮蛋後回家'}]},
+ {n:'谷關＋埔里',d:'中台灣山湯・3 天 2 夜',o:'tp',days:[{stops:['guguan'],note:''},{stops:['puli'],note:'谷關回台中站再轉往埔里，下午日月潭'},{stops:['puli'],note:'桃米生態村後回程'}]},
+ {n:'關子嶺＋四重溪',d:'南台灣老湯・3 天 2 夜',o:'tn',days:[{stops:['guanziling'],note:'泥漿溫泉＋甕仔雞'},{stops:['sizhong'],note:'下午到車城'},{stops:['sizhong'],note:'石門古戰場、海口港後回程'}]},
+ {n:'知本慢遊',d:'東台灣・2 天 1 夜',o:'tp',days:[{stops:['zhiben'],note:'早班普悠瑪南下'},{stops:['zhiben'],note:'森林遊樂區後回程'}]},
+ {n:'烏來山城',d:'新北・1 天',o:'tp',days:[{stops:['wulai'],note:''}]},
+ {n:'花蓮雙泉',d:'瑞穗＋安通・2 天 1 夜',o:'tp',days:[{stops:['ruisui'],note:'住瑞穗'},{stops:['antong'],note:'玉里吃玉里麵後回程'}]},
+ {n:'蘇澳冷泉',d:'宜蘭・1 天',o:'tp',days:[{stops:['suao'],note:'夏天最消暑'}]},
+ {cat:'fall',n:'十分瀑布一日',d:'平溪・1 天',o:'tp',days:[{stops:['shifen'],note:'老街放天燈'}]},
+ {cat:'fall',n:'烏來瀑布＋內洞',d:'看瀑布再泡湯・2 天 1 夜',o:'tp',days:[{stops:['wulaifall','wulai'],note:'住烏來'},{stops:['neidong'],note:''}]},
+ {cat:'fall',n:'五峰旗＋礁溪',d:'瀑布配溫泉・2 天 1 夜',o:'tp',days:[{stops:['jiaoxi'],note:'住礁溪'},{stops:['wufengqi'],note:'上午看瀑布後回程'}]},
+ {cat:'bike',n:'福隆騎隧道',d:'東北角・1 天',o:'tp',days:[{stops:['fulong'],note:'福隆便當'}]},
+ {cat:'bike',n:'池上＋關山',d:'稻田騎車・2 天 1 夜',o:'tp',days:[{stops:['chishang'],note:'住池上'},{stops:['guanshan'],note:''}]},
+ {cat:'bike',n:'日月潭騎車＋埔里泡湯',d:'2 天 1 夜',o:'tp',days:[{stops:['sunmoon'],note:''},{stops:['puli'],note:'泡湯'}]},
+ {cat:'bike',n:'淡水夕陽騎',d:'半天',o:'tp',days:[{stops:['tamsui'],note:'傍晚出發看夕陽'}]}
+];
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hr=h=>h<.05?'—':h<1?`約 ${Math.round(h*60/10)*10} 分`:`約 ${(Math.round(h*2)/2).toString()} 小時`;
+const LV=['非旺季','也適合','當季推薦'];
+const newTrip=(name,start)=>({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name||'新的溫泉行程',start:start||'',days:[{stops:[],note:''}]});
+let st={origin:'tp',month:new Date().getMonth(),trips:[newTrip('我的行程')],cur:0,active:0,sort:'season',cat:'onsen',prio:SPOTS.map(s=>s.id),visited:{},hideDone:false};
+try{const v=JSON.parse(localStorage.getItem('onsen-plan'));if(v){if(v.days&&!v.trips){v.trips=[Object.assign(newTrip('我的行程'),{days:v.days})];delete v.days}if(v.trips&&v.trips.length)st=Object.assign(st,v,{month:st.month})}}catch(e){}
+const TR=()=>st.trips[st.cur]||(st.cur=0,st.trips[0]);if(TR().start)st.month=+TR().start.slice(5,7)-1;
+st.prio=(st.prio||[]).filter(id=>BY[id]);SPOTS.forEach(s=>{if(!st.prio.includes(s.id))st.prio.push(s.id)});st.visited=st.visited||{};
+const save=()=>{try{localStorage.setItem('onsen-plan',JSON.stringify(st))}catch(e){};if(window._push)window._push()};
+
+function legFrom(from,b){
+  if(typeof from!=='string'&&from.id!==b.id){const nb=nearOf(from.id,b.id);if(nb)return {h:nb[0]/60,t:nb[1]}}
+  if(typeof from==='string'){const t=hubText(from,b.hub);return {h:H[b.hub][from]+b.lm,t:(t?t+' → ':'')+b.last}}
+  const a=from;
+  if(a.id===b.id)return {h:0,t:'留在同一地區'};
+  if(a.hub===b.hub)return {h:a.lm+b.lm,t:`先回${HUB[a.hub]} → ${b.last}`};
+  const o=HUBO[a.hub];return {h:a.lm+H[b.hub][o]+b.lm,t:`先回${HUB[a.hub]} → ${hubText(o,b.hub)} → ${b.last}`};
+}
+const PLACE={suao:'蘇澳冷泉公園',ruisui:'瑞穗溫泉',antong:'安通溫泉',shifen:'十分瀑布',wufengqi:'五峰旗瀑布',wulaifall:'烏來瀑布',neidong:'內洞國家森林遊樂區',sandiao:'三貂嶺瀑布步道',fulong:'舊草嶺隧道',dongshan:'冬山河親水公園',sunmoon:'向山遊客中心',houfeng:'后豐鐵馬道',chishang:'伯朗大道',guanshan:'關山親水公園',tamsui:'淡水漁人碼頭',jiaoxi:'湯圍溝溫泉公園',guguan:'谷關溫泉公園',beitou:'北投溫泉博物館',sizhong:'四重溪溫泉公園',wulai:'烏來老街',zhiben:'知本溫泉',guanziling:'關子嶺溫泉',yangming:'陽明山公車總站',puli:'埔里轉運站',jinshan:'金山老街',taiping:'太平山莊'};
+const HUBP={taipei:'台北車站',yilan:'羅東轉運站',taichung:'高鐵台中站',chiayi:'高鐵嘉義站',zuoying:'高鐵左營站',taitung:'知本車站'};
+const ORIGP={tp:'台北車站',ty:'高鐵桃園站',hc:'高鐵新竹站',tc:'高鐵台中站',cy:'高鐵嘉義站',tn:'高鐵台南站',ks:'高鐵左營站',yl:'宜蘭轉運站',hl:'花蓮車站',tt:'台東車站'};
+const HSR=(to,min,md)=>({from:'高鐵台北站（台北車站地下）',line:'高鐵南下',to,min,mo:'高鐵台北站',md});
+// 從台北出發的實際搭法
+const TP={
+ beitou:[{from:'捷運台北車站',line:'淡水信義線（紅線）往淡水',to:'捷運北投站',min:22,mo:'台北車站',md:'北投站'},{from:'捷運北投站',line:'同站轉新北投支線',to:'捷運新北投站',min:5,mo:'北投站',md:'新北投站'}],
+ yangming:[{from:'捷運台北車站',line:'淡水信義線（紅線）往淡水',to:'捷運劍潭站',min:8,mo:'台北車站',md:'劍潭站'},{from:'劍潭站 1 號出口公車站',line:'公車紅 5 往陽明山',to:'陽明山公車總站',min:30,mo:'劍潭站',md:'陽明山公車總站'}],
+ wulai:[{from:'捷運台北車站',line:'淡水信義線到中正紀念堂站，轉松山新店線（綠線）往新店',to:'捷運新店站',min:30,mo:'台北車站',md:'新店站'},{from:'新店站 1 號出口公車站',line:'新店客運 849 往烏來（約 10–15 分一班）；假日可提早在景美或大坪林站轉乘',to:'烏來總站',min:40,mo:'新店站',md:'烏來總站'}],
+ jinshan:[{from:'台北車站東三門外（市民大道、重慶北路口）',line:'國光客運 1815 往金山青年活動中心',to:'金山郵局站（近金山老街）',min:90,mo:'台北車站東三門',md:'金山老街'}],
+ jiaoxi:[{from:'台北轉運站（台北車站旁）',line:'葛瑪蘭客運 1915 系列往礁溪（尖峰約 5–10 分、離峰 15–20 分一班）；也可到圓山轉運站搭國光 1881A',to:'礁溪轉運站',min:50,mo:'台北轉運站',md:'礁溪轉運站'},{from:'礁溪轉運站',line:'步行',to:'湯圍溝溫泉公園',min:10,mo:'礁溪轉運站',md:'湯圍溝溫泉公園'}],
+ taiping:[{t:'06:10',from:'市府轉運站（捷運市政府站）',line:'首都客運 1572 首班往羅東',to:'羅東轉運站',min:90,mo:'市府轉運站',md:'羅東轉運站'},{t:'08:00',from:'羅東轉運站',line:'國光客運 1750 太平山專車（假日 1750A），每天只有一班',to:'太平山莊',min:150,mo:'羅東轉運站',md:'太平山莊'}],
+ guguan:[HSR('高鐵台中站',60,'高鐵台中站'),{from:'高鐵台中站公車站',line:'豐原客運 153 往谷關（班次少，部分班次不進高鐵站，先查時刻）',to:'谷關',min:120,mo:'高鐵台中站',md:'谷關溫泉公園'}],
+ puli:[HSR('高鐵台中站',60,'高鐵台中站'),{from:'高鐵台中站 5 號出口公車站',line:'南投客運／全航客運往埔里、日月潭',to:'埔里轉運站',min:60,mo:'高鐵台中站',md:'埔里轉運站'}],
+ guanziling:[HSR('高鐵嘉義站',85,'高鐵嘉義站'),{from:'高鐵嘉義站',line:'台灣好行關子嶺線（班次不多，假日較多）',to:'關子嶺',min:60,mo:'高鐵嘉義站',md:'關子嶺溫泉'}],
+ sizhong:[HSR('高鐵左營站',100,'高鐵左營站'),{from:'高鐵左營站',line:'台灣好行墾丁快線 9189',to:'恆春轉運站',min:120,mo:'高鐵左營站',md:'恆春轉運站'},{from:'恆春轉運站',line:'公車 201／302 往四重溪',to:'四重溪',min:30,mo:'恆春轉運站',md:'四重溪溫泉公園'}],
+ suao:[{from:'台鐵台北車站',line:'自強號往蘇澳（停蘇澳新站的車次，再轉區間車一站到蘇澳站）',to:'台鐵蘇澳站',min:125,mo:'台北車站',md:'蘇澳車站'},{from:'蘇澳站',line:'步行約 5 分鐘',to:'蘇澳冷泉公園',min:5,mo:'蘇澳車站',md:'蘇澳冷泉公園'}],
+ ruisui:[{from:'台鐵台北車站',line:'普悠瑪／自強號往花東（選停瑞穗站的車次）',to:'台鐵瑞穗站',min:200,mo:'台北車站',md:'瑞穗車站'},{from:'瑞穗站',line:'計程車或溫泉旅館接駁',to:'瑞穗溫泉',min:10,mo:'瑞穗車站',md:'瑞穗溫泉'}],
+ antong:[{from:'台鐵台北車站',line:'普悠瑪／自強號往花東（選停玉里站的車次）',to:'台鐵玉里站',min:215,mo:'台北車站',md:'玉里車站'},{from:'玉里站',line:'計程車或旅館接駁',to:'安通溫泉',min:15,mo:'玉里車站',md:'安通溫泉'}],
+ shifen:[{from:'捷運台北車站',line:'板南線到忠孝復興站，轉文湖線往動物園',to:'捷運木柵站',min:35,mo:'台北車站',md:'木柵站'},{from:'木柵站',line:'台灣好行 795 木柵平溪線（山路彎多）',to:'十分遊客中心',min:60,mo:'木柵站',md:'十分遊客中心'},{from:'十分遊客中心',line:'走十分友善步道',to:'十分瀑布',min:15,mo:'十分遊客中心',md:'十分瀑布'}],
+ wufengqi:[{from:'台北轉運站（台北車站旁）',line:'葛瑪蘭客運 1915 系列往礁溪',to:'礁溪轉運站',min:50,mo:'台北轉運站',md:'礁溪轉運站'},{from:'礁溪轉運站',line:'計程車',to:'五峰旗瀑布',min:10,mo:'礁溪轉運站',md:'五峰旗瀑布'}],
+ wulaifall:[{from:'捷運台北車站',line:'淡水信義線到中正紀念堂站，轉松山新店線往新店',to:'捷運新店站',min:30,mo:'台北車站',md:'新店站'},{from:'新店站 1 號出口公車站',line:'新店客運 849 往烏來',to:'烏來總站',min:40,mo:'新店站',md:'烏來總站'},{from:'烏來總站',line:'步行過覽勝大橋，搭烏來台車',to:'烏來瀑布',min:20,mo:'烏來總站',md:'烏來瀑布'}],
+ neidong:[{from:'捷運台北車站',line:'淡水信義線到中正紀念堂站，轉松山新店線往新店',to:'捷運新店站',min:30,mo:'台北車站',md:'新店站'},{from:'新店站 1 號出口公車站',line:'新店客運 849 往烏來',to:'烏來總站',min:40,mo:'新店站',md:'烏來總站'},{from:'烏來總站',line:'計程車（單程約 400 元）',to:'內洞國家森林遊樂區',min:15,mo:'烏來總站',md:'內洞國家森林遊樂區'}],
+ sandiao:[{from:'台鐵台北車站',line:'區間車往宜蘭方向（每小時約 1–2 班停三貂嶺）',to:'台鐵三貂嶺站',min:60,mo:'台北車站',md:'三貂嶺車站'},{from:'三貂嶺站',line:'沿鐵道旁小路步行',to:'三貂嶺瀑布步道口',min:20,mo:'三貂嶺車站',md:'三貂嶺瀑布步道'}],
+ fulong:[{from:'台鐵台北車站',line:'自強號／區間車往宜蘭方向（選停福隆的車次）',to:'台鐵福隆站',min:75,mo:'台北車站',md:'福隆車站'},{from:'福隆站前',line:'租自行車（帶證件）',to:'舊草嶺隧道',min:15,mo:'福隆車站',md:'舊草嶺隧道'}],
+ dongshan:[{from:'台北轉運站（台北車站旁）',line:'葛瑪蘭客運往羅東',to:'羅東轉運站',min:80,mo:'台北轉運站',md:'羅東轉運站'},{from:'羅東站前',line:'租自行車，騎到冬山河親水公園',to:'冬山河親水公園',min:25,mo:'羅東車站',md:'冬山河親水公園'}],
+ sunmoon:[HSR('高鐵台中站',60,'高鐵台中站'),{from:'高鐵台中站 5 號出口公車站',line:'南投客運 6670 往日月潭',to:'日月潭水社',min:90,mo:'高鐵台中站',md:'日月潭水社碼頭'},{from:'水社',line:'租自行車',to:'向山遊客中心',min:20,mo:'日月潭水社碼頭',md:'向山遊客中心'}],
+ houfeng:[{from:'台鐵台北車站',line:'自強號往台中（選停豐原的車次）',to:'台鐵豐原站',min:130,mo:'台北車站',md:'豐原車站'},{from:'豐原站',line:'租自行車，騎到后豐鐵馬道',to:'后豐鐵馬道',min:15,mo:'豐原車站',md:'后豐鐵馬道'}],
+ chishang:[{from:'台鐵台北車站',line:'普悠瑪／自強號往台東（選停池上的車次）',to:'台鐵池上站',min:225,mo:'台北車站',md:'池上車站'},{from:'池上站前',line:'租自行車',to:'伯朗大道',min:10,mo:'池上車站',md:'伯朗大道'}],
+ guanshan:[{from:'台鐵台北車站',line:'普悠瑪／自強號往台東（選停關山的車次）',to:'台鐵關山站',min:240,mo:'台北車站',md:'關山車站'},{from:'關山站前',line:'租自行車',to:'關山環鎮自行車道',min:5,mo:'關山車站',md:'關山親水公園'}],
+ tamsui:[{from:'捷運台北車站',line:'淡水信義線往淡水',to:'捷運淡水站',min:40,mo:'台北車站',md:'淡水站'},{from:'淡水站',line:'租 YouBike，沿金色水岸騎',to:'漁人碼頭',min:30,mo:'淡水站',md:'淡水漁人碼頭'}],
+ zhiben:[{from:'台鐵台北車站',line:'普悠瑪／新自強號往台東（選停知本站的車次，否則在台東站轉區間車）',to:'台鐵知本站',min:240,mo:'台北車站',md:'知本車站'},{from:'知本站前',line:'鼎東客運 8129 或飯店接駁車（客運班次少，建議預約接駁）',to:'知本溫泉區',min:20,mo:'知本車站',md:'知本溫泉'}]
+};
+const TPBACK={taiping:{t:'14:30',from:'太平山莊',line:'國光 1750 回程專車（途中停鳩之澤約 1 小時，可泡湯煮蛋；發車時間以國光公告為準）',to:'羅東轉運站',min:180,mo:'太平山莊',md:'羅東轉運站'}};
+const toM=s=>{const [a,b]=(s||'08:30').split(':').map(Number);return a*60+(b||0)};
+const fm=m=>{m=Math.round(m/5)*5;return String(Math.floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
+const gm=(o,d)=>`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(o)}&destination=${encodeURIComponent(d)}&travelmode=transit`;
+const gq=q=>`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
+const cp=s=>Object.assign({},s);
+const NEAR={'wulai|wulaifall':[15,'步行＋烏來台車'],'neidong|wulai':[15,'計程車（約 400 元）'],'neidong|wulaifall':[15,'計程車'],'jiaoxi|wufengqi':[10,'計程車'],'ruisui|antong':[40,'台鐵區間車瑞穗–玉里，再轉計程車'],'antong|ruisui':[40,'台鐵區間車瑞穗–玉里，再轉計程車'],'chishang|guanshan':[25,'台鐵一站（約 10 分）'],'guanshan|chishang':[25,'台鐵一站（約 10 分）'],'puli|sunmoon':[35,'南投客運 6670（埔里–日月潭）'],'sunmoon|puli':[35,'南投客運 6670（埔里–日月潭）'],'beitou|yangming':[30,'小 25 或 230 公車上山'],'yangming|beitou':[30,'230 公車下山到北投'],'dongshan|suao':[30,'台鐵區間車羅東–蘇澳'],'suao|dongshan':[30,'台鐵區間車蘇澳–羅東'],'jiaoxi|dongshan':[30,'台鐵區間車礁溪–羅東'],'jiaoxi|suao':[45,'台鐵區間車礁溪–蘇澳'],'fulong|jiaoxi':[50,'台鐵區間車福隆–礁溪'],'jiaoxi|fulong':[50,'台鐵區間車礁溪–福隆']};
+const nearOf=(a,b)=>NEAR[a+'|'+b]||NEAR[b+'|'+a];
+function stepsTo(prev,b){
+  if(typeof prev==='string'){
+    if(prev==='tp'&&TP[b.id])return TP[b.id].map(cp);
+    const out=[],hm=H[b.hub][prev]*60;
+    if(hm>0)out.push({from:`${ORIG[prev]}（${ORIGP[prev]}）`,line:hubText(prev,b.hub),to:HUB[b.hub],min:hm,mo:ORIGP[prev],md:HUBP[b.hub]});
+    out.push(b.id==='taiping'?cp(TP.taiping[1]):{from:HUB[b.hub],line:b.last,to:b.n,min:b.lm*60,mo:HUBP[b.hub],md:PLACE[b.id]});
+    return out;
+  }
+  const a=prev;if(a.id===b.id)return [];
+  const nb=nearOf(a.id,b.id);if(nb)return [{from:a.n,line:nb[1],to:b.n,min:nb[0],mo:PLACE[a.id],md:PLACE[b.id]}];
+  const out=[];
+  if(a.id==='jiaoxi'&&b.hub==='yilan')out.push({from:'台鐵礁溪站',line:'區間車往羅東，出站步行到羅東轉運站',to:'羅東轉運站',min:30,mo:'礁溪車站',md:'羅東轉運站'});
+  else if(a.id==='taiping')out.push(cp(TPBACK.taiping));
+  else out.push({from:a.n,line:'循原路回轉運站',to:HUB[a.hub],min:a.lm*60,mo:PLACE[a.id],md:HUBP[a.hub]});
+  if(a.hub!==b.hub)out.push({from:HUB[a.hub],line:hubText(HUBO[a.hub],b.hub),to:HUB[b.hub],min:H[b.hub][HUBO[a.hub]]*60,mo:HUBP[a.hub],md:HUBP[b.hub]});
+  out.push(b.id==='taiping'?cp(TP.taiping[1]):{from:HUB[b.hub],line:b.last,to:b.n,min:b.lm*60,mo:HUBP[b.hub],md:PLACE[b.id]});
+  return out.filter(s=>s.min>0||s.t);
+}
+function stepsHome(a,o){
+  if(o==='tp'&&TP[a.id]){
+    const base=TP[a.id].slice().reverse().map(s=>({from:s.to,line:'回程：'+s.line.replace(/首班往羅東|往[^（，；]+/,'回台北'),to:s.from,min:s.min,mo:s.md,md:s.mo}));
+    if(a.id==='taiping'){base[0]=cp(TPBACK.taiping);base[1]={from:'羅東轉運站',line:'首都客運 1570／1572 或葛瑪蘭客運往台北',to:'台北（市府轉運站／台北轉運站）',min:80,mo:'羅東轉運站',md:'台北車站'}}
+    return base;
+  }
+  const out=[];
+  if(a.id==='taiping')out.push(cp(TPBACK.taiping));else out.push({from:a.n,line:'循原路回轉運站',to:HUB[a.hub],min:a.lm*60,mo:PLACE[a.id],md:HUBP[a.hub]});
+  const hm=H[a.hub][o]*60;if(hm>0)out.push({from:HUB[a.hub],line:'回程：'+(hubText(HUBO[a.hub],({tp:'taipei',yl:'yilan',tc:'taichung',cy:'chiayi',ks:'zuoying',tt:'taitung'})[o]||'taipei')||'搭車回家'),to:`${ORIG[o]}（${ORIGP[o]}）`,min:hm,mo:HUBP[a.hub],md:ORIGP[o]});
+  return out.filter(s=>s.min>0||s.t);
+}
+function sched(items,steps,clock){
+  if(!steps.length)return clock;
+  const fi=steps.findIndex(s=>s.t);
+  if(fi>=0){let b=toM(steps[fi].t);for(let k=fi-1;k>=0;k--)b-=steps[k].min+10;if(b<clock&&!items.some(x=>x.k==='go'))clock=b;}
+  steps.forEach((s,k)=>{let t=clock;if(s.t){const f=toM(s.t);if(f>=t)t=f;else s.miss=true}items.push(Object.assign({k:'go',time:t},s));clock=t+s.min+(k<steps.length-1?10:0)});
+  return clock;
+}
+function timeline(){
+  const T=TR(),o=st.origin,days=[];let loc=o;
+  T.days.forEach((d,i)=>{
+    const items=[];let clock=toM(T.t0||'08:30');const last=i===T.days.length-1;
+    d.stops.forEach((id,j)=>{const b=BY[id];const steps=stepsTo(loc,b);
+      if(steps.length){clock=sched(items,steps,clock);items.push({k:'arr',time:clock,txt:`抵達${b.n}`})}
+      const again=typeof loc!=='string'&&loc.id===b.id;
+      const play=again?`順遊：${b.see}`:b.plan;
+      items.push({k:'do',time:clock,txt:play,spot:b});clock+=again?150:180;loc=b});
+    if(typeof loc!=='string'&&last){
+      let t=Math.max(clock,toM('15:30'));const hs=stepsHome(loc,o);
+      if(hs[0]&&hs[0].t)t=toM(hs[0].t);
+      clock=sched(items,hs,t);items.push({k:'home',time:clock,txt:`回到${ORIG[o]}`});
+    }else if(typeof loc!=='string'&&d.stops.length)items.push({k:'stay',txt:loc.id==='taiping'?'住太平山莊（需提早訂房）':`住${loc.n.replace('溫泉','')}一帶的溫泉旅館`});
+    days.push(items);
+  });
+  return days;
+}
+function renderTL(items,det){
+  if(!items.length)return '';
+  if(!det){
+    const go=items.find(x=>x.k==='go'),parts=[];
+    if(go)parts.push(`<time>${fm(go.time)}</time> 從${esc(go.from)}出發`);
+    items.forEach(x=>{if(x.k==='arr')parts.push(`<time>${fm(x.time)}</time> ${x.txt}`);if(x.k==='do'&&!go)parts.push(x.txt.split('→')[0]);if(x.k==='do'&&x.spot.nt&&!parts.some(p=>p.includes('注意')))parts.push(`<span class="miss">注意：${x.spot.nt[0]}</span>`);if(x.k==='home')parts.push(`<time>${fm(x.time)}</time> ${x.txt}`)});
+    const hm=items.find(x=>x.k==='go'&&x.line.startsWith('回程')||x.k==='go'&&x.from==='太平山莊');
+    const stay=items.find(x=>x.k==='stay');
+    const miss=items.some(x=>x.miss);
+    return `<p class="ov">${parts.join(' → ')}${hm&&hm!==go?`<br>回程 <time>${fm(hm.time)}</time> 從${esc(hm.from)}出發`:''}${stay?`<br>${stay.txt}`:''}${miss?'<br><span class="miss">有固定班次可能趕不上，切到「詳細行程」看看。</span>':''}</p>`;
+  }
+  return `<ol class="tline">${items.map(x=>{
+    if(x.k==='go')return `<li class="go"><time>${fm(x.time)}</time><div><b>${esc(x.from)} → ${esc(x.to)}</b>${esc(x.line)}<small>約 ${Math.round(x.min)} 分${x.t?`・固定班次 ${x.t}`:''}</small>${x.miss?`<small class="miss">照這個出發時間會趕不上 ${x.t} 這班，請提早出發或前一晚住附近。</small>`:''}<a href="${gm(x.mo,x.md)}" target="_blank" rel="noopener">Google 地圖路線 ↗</a></div></li>`;
+    if(x.k==='arr'||x.k==='home')return `<li><time>${fm(x.time)}</time><div><b>${x.txt}</b></div></li>`;
+    if(x.k==='do')return `<li><time>${fm(x.time)}</time><div>${x.txt}${x.spot.nt?`<span class="nts">注意：${x.spot.nt.join('；')}</span>`:''}<small><a href="${gq(PLACE[x.spot.id])}" target="_blank" rel="noopener">在地圖上看 ${esc(x.spot.n)} ↗</a></small></div></li>`;
+    return `<li><time></time><div>${x.txt}</div></li>`}).join('')}</ol>`;
+}
+function walk(){
+  let prev=st.origin,tot=0;const legs=[];
+  TR().days.forEach((d,i)=>{legs[i]=d.stops.map(id=>{const b=BY[id],l=legFrom(prev,b);prev=b;tot+=l.h;return l})});
+  let back=null;if(typeof prev!=='string'){back={h:prev.lm+H[prev.hub][st.origin],hub:prev.hub};tot+=back.h}
+  return {legs,back,tot};
+}
+
+$('origin').innerHTML=OK.map(k=>`<option value="${k}">${ORIG[k]}</option>`).join('');
+$('month').innerHTML=Array.from({length:12},(_,i)=>`<option value="${i}">${i+1} 月</option>`).join('');
+function renderPresets(){$('presets').innerHTML=PRE.map((p,i)=>(p.cat||'onsen')!==(st.cat||'onsen')?'':`<button class="preset" data-p="${i}"><b>${p.n}</b><small>${p.d}</small></button>`).join('')}
+
+const CATNAME={onsen:'溫泉地',fall:'瀑布',bike:'輕鬆騎腳踏車'},QL={onsen:'泉質',fall:'特色',bike:'路線'};
+function renderSpots(){
+  const m=st.month,o=st.origin;
+  const T=s=>H[s.hub][o]+s.lm,P=s=>st.prio.indexOf(s.id);
+  const cmp={season:(a,b)=>b.s[m]-a.s[m]||P(a)-P(b),prio:(a,b)=>P(a)-P(b),time:(a,b)=>T(a)-T(b)}[st.sort];
+  const C=st.cat||'onsen',ALL=SPOTS.filter(s=>(s.cat||'onsen')===C);
+  document.querySelectorAll('.tabs [data-cat]').forEach(b=>b.setAttribute('aria-selected',b.dataset.cat===C));$('listTitle').textContent=CATNAME[C];
+  let list=[...ALL].sort(cmp);if(st.hideDone)list=list.filter(s=>!st.visited[s.id]);
+  const done=ALL.filter(s=>st.visited[s.id]).length;
+  $('prog').innerHTML=`已去過 <b>${done}</b> / ${ALL.length} 處`;
+  $('sortNote').textContent=(st.sort==='prio'?'按住 ⠿ 拖曳，調整想去的先後順序。':st.sort==='time'?`從${ORIG[o]}出發，交通時間由短到長。`:`依 ${m+1} 月適合程度排序，同等級再依你的想去順序。`)+'時間為大眾運輸單程粗估。';
+  if(!list.length){$('spots').innerHTML='<p class="empty">全部都去過了！取消「隱藏去過的」就能再看到。</p>';return}
+  const open=new Set([...document.querySelectorAll('.spot[open]')].map(e=>e.dataset.id));
+  $('spots').innerHTML=list.map(s=>{const l=legFrom(o,s);const hb=hubText(o,s.hub);return `
+  <details class="spot${st.visited[s.id]?' done':''}" data-id="${s.id}" data-di="spot:${s.id}"${open.has(s.id)?' open':''}><summary>
+    <button class="chk${st.visited[s.id]?' on':''}" data-v="${s.id}" aria-pressed="${!!st.visited[s.id]}" aria-label="${s.n}去過了">✓</button>
+    <div><h3>${s.n}<span class="tag t${s.s[m]}">${LV[s.s[m]]}</span><span class="stamp">去過</span></h3><div class="meta">${s.c}${s.rank?`・網路聲量第 ${s.rank} 名`:''}</div></div>
+    <div class="hrs">${hr(l.h)}<small>單程</small></div>
+    <div class="strip" aria-label="季節">${s.s.map((v,i)=>`<i class="l${v}${i===m?' now':''}" title="${i+1} 月"></i>`).join('')}</div>
+    ${st.sort==='prio'?`<div class="rk"><button class="handle" data-drag aria-label="拖曳或用上下鍵調整 ${s.n} 的順序">⠿</button><b>第 ${P(s)+1} 想去</b><span>按住 ⠿ 拖曳排序</span></div>`:''}
+  </summary><div class="body"><dl>
+    <dt>${QL[s.cat||'onsen']}</dt><dd>${s.q}</dd><dt>特色</dt><dd>${s.f}</dd><dt>順遊</dt><dd>${s.see}</dd>
+    <dt>季節</dt><dd>${s.sn}</dd><dt>建議玩法</dt><dd>${s.plan}</dd>${s.nt?`<dt>注意事項</dt><dd><ul class="nt">${s.nt.map(t=>`<li>${t}</li>`).join('')}</ul></dd>`:''}
+    <dt>怎麼去</dt><dd><p class="route">${hb?hb+'<br>':''}${s.last}</p><div class="maps"><a href="${gm(ORIGP[o],PLACE[s.id])}" target="_blank" rel="noopener">從${ORIG[o]}的大眾運輸路線 ↗</a><a href="${gq(PLACE[s.id])}" target="_blank" rel="noopener">Google 地圖位置 ↗</a></div></dd>${s.x?`<dt>最新補充</dt><dd><ul class="xs">${s.x.map(t=>`<li>${t}</li>`).join('')}</ul></dd>`:''}</dl>
+    ${s.warn?`<p class="warn">${s.warn}</p>`:''}
+    <div class="row" style="margin:0"><button class="pri" data-add="${s.id}">加入第 ${st.active+1} 天</button><button data-sug="${s.id}">建議行程…</button></div></div></details>`}).join('');
+}
+let WX=null;
+const WXA={suao:'jiaoxi',wufengqi:'jiaoxi',dongshan:'jiaoxi',wulaifall:'wulai',neidong:'wulai',sandiao:'shifen',tamsui:'beitou',sunmoon:'puli',antong:'ruisui',guanshan:'chishang'};
+const WXT={clear:'晴',partly_cloudy:'晴時多雲',cloudy:'多雲',rain:'雨',drizzle:'毛毛雨',thunderstorm:'雷雨',fog:'霧',snow:'雪',sleet:'雨夾雪'};
+function dayWx(i){const T=TR(),d=T.days[i];if(!T.start||!d.stops.length||!WX||!WX.d)return null;
+  const ds=(()=>{const x=dateOf(i);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`})();
+  const id=d.stops[d.stops.length-1],arr=WX.d[id]||WX.d[WXA[id]];if(!Array.isArray(arr))return {none:true,id};
+  const f=arr.find(a=>a[0]===ds);return f?{id,c:String(f[1]),hi:+f[2],lo:+f[3],p:+f[4]}:{none:true,id}}
+function wxHtml(i){const T=TR();if(!TR().days[i].stops.length)return '';
+  if(!T.start)return '<div class="wx"><small>填上出發日期，出發前一週內就會顯示當地天氣預報。</small></div>';
+  const w=dayWx(i);if(!w)return WX===null?'':'<div class="wx"><small>登入 Claude 後才看得到天氣預報。</small></div>';
+  if(w.none)return `<div class="wx"><small>${esc(BY[w.id].n.replace('・鳩之澤溫泉',''))}：預報還沒出來（目前只有未來一週），出發前一週內會自動更新。</small></div>`;
+  return `<div class="wx"><b>${esc(BY[w.id].n.replace('・鳩之澤溫泉',''))} ${WXT[w.c]||esc(w.c)} ${Math.round(w.lo)}–${Math.round(w.hi)}°C</b><small>降雨機率 ${Math.round(w.p)}%・更新於 ${esc((WX.t||'').slice(5,16).replace('T',' '))}</small></div>`}
+const MOUNT=['shifen','wulaifall','neidong','sunmoon','wulai','taiping','guguan','yangming','guanziling','jinshan','puli'];
+function packList(){
+  const T=TR(),ids=[...new Set(T.days.flatMap(d=>d.stops))];if(!ids.length)return [];
+  const ws=T.days.map((d,i)=>dayWx(i)).filter(w=>w&&!w.none);
+  const lo=ws.length?Math.min(...ws.map(w=>w.lo)):null,hi=ws.length?Math.max(...ws.map(w=>w.hi)):null,rain=ws.some(w=>w.p>=40||/rain|drizzle|thunder/.test(w.c));
+  const m=T.start?+T.start.slice(5,7):st.month+1,winter=[11,12,1,2,3].includes(m),has=k=>ids.includes(k),nights=T.days.length-1;
+  const L=[['悠遊卡／一卡通（先儲值）','捷運、公車、客運都能刷'],['身分證件、少量現金','山區小店、部分客運只收現金'],['毛巾、小毛巾','有些溫泉不提供或要另外買'],['泳衣、泳帽','露天公共池通常要穿；裸湯就不用'],['好穿脫的拖鞋',''],['水壺','泡湯後記得補水'],['手機充電器、行動電源','要查班次和地圖']];
+  if(nights>0)L.push(['換洗衣物、盥洗用品',`${nights} 晚住宿`],['個人常備藥品','']);
+  if(ids.some(k=>MOUNT.includes(k)))L.push(['暈車藥','山路彎多：'+ids.filter(k=>MOUNT.includes(k)).map(k=>BY[k].n.replace(/溫泉|・鳩之澤溫泉/g,'')).join('、')]);
+  if(has('taiping'))L.push(['羽絨外套、帽子、手套','太平山海拔約 1,950 公尺，冬天可能到 0°C 以下'],['好走的運動鞋','見晴懷古步道、山莊紅葉階梯'],['太平山莊訂房確認、1750 車票','專車每天只有一班；平日專車要預約購票']);
+  else if((lo!==null&&lo<14)||winter)L.push(['保暖外套',lo!==null?`預報最低約 ${Math.round(lo)}°C，泡完湯出來容易著涼`:'秋冬早晚溫差大，泡完湯出來容易著涼']);
+  if(has('sizhong')&&winter)L.push(['防風外套','恆春半島冬天落山風很強']);
+  if(rain)L.push(['摺疊傘或輕便雨衣','預報有降雨機會']);else if([5,6,7,8,9].includes(m))L.push(['摺疊傘','夏天午後常有雷陣雨']);
+  if((hi!==null&&hi>=26)||has('zhiben')||has('sizhong'))L.push(['防曬乳、帽子','南部、東部白天陽光強']);
+  const cats=new Set(ids.map(k=>BY[k].cat||'onsen'));
+  if(cats.has('fall'))L.push(['防滑好走的鞋','瀑布步道常有濕滑路段'],['防蚊液','溪谷、步道蚊子多']);
+  if(cats.has('bike'))L.push(['袖套、太陽眼鏡','騎車很曬'],['輕便小背包','雙手要握車把'],['證件（租車押證）','福隆、池上等租車店常要押證件']);
+  if(!cats.has('onsen')){const i=L.findIndex(x=>x[0].startsWith('泳衣'));if(i>=0)L.splice(i,1);const j=L.findIndex(x=>x[0].startsWith('毛巾'));if(j>=0)L[j]=['小毛巾','擦汗用']}
+  if(has('suao')&&!L.some(x=>x[0].startsWith('泳衣')))L.push(['泳衣、泳帽','冷泉公園大眾池要穿']);
+  if(has('zhiben'))L.push(['飯店接駁預約','知本站到溫泉區的客運班次少']);
+  if(has('jiaoxi')||has('beitou')||has('guanziling'))L.push(['裝濕衣服的袋子','泡完湯後還要繼續逛']);
+  return L;
+}
+function renderPack(){const L=packList(),T=TR();T.pack=T.pack||{};
+  if(!L.length){$('pack').innerHTML='<h3>建議攜帶清單</h3><p class="empty">排好溫泉後，會依地點、季節和天氣預報列出要帶的東西。</p>';return}
+  const n=L.filter(x=>T.pack[x[0]]).length;
+  $('pack').innerHTML=`<h3>建議攜帶清單</h3><p class="meta">已準備 ${n} / ${L.length} 項${dayWx(0)&&!dayWx(0).none?'・已參考天氣預報':''}</p><ul>${L.map(([a,b])=>`<li><label class="${T.pack[a]?'got':''}"><input type="checkbox" data-pk="${esc(a)}"${T.pack[a]?' checked':''}><span>${a}${b?`<small>${b}</small>`:''}</span></label></li>`).join('')}</ul>`}
+function renderPlan(){
+  const w=walk(),TL=timeline();
+  $('vSum').setAttribute('aria-pressed',st.view!=='det');$('vDet').setAttribute('aria-pressed',st.view==='det');$('tT0').value=TR().t0||'08:30';
+  $('days').innerHTML=TR().days.map((d,i)=>`<div class="day${i===st.active?' on':''}" data-day="${i}">
+    <div class="dh"><b>第 ${i+1} 天<span class="dt">${dayDate(i)}</span></b><span class="meta">${i===st.active?'編輯中・':''}交通 ${hr(w.legs[i].reduce((a,l)=>a+l.h,0))}</span></div>
+    ${d.stops.length?d.stops.map((id,j)=>`<div class="stop" data-di="stop:${i}:${j}"><div><b>${BY[id].n}</b><div class="meta">${hr(w.legs[i][j].h)}交通</div></div>
+      <div class="btns"><button class="handle" data-drag aria-label="拖曳或用上下鍵移動 ${BY[id].n}">⠿</button><button data-rm="${i},${j}" aria-label="移除">✕</button></div></div>`).join(''):'<p class="empty">還沒有安排，從景點清單加入，或把別天的景點拖過來。</p>'}
+    ${wxHtml(i)}
+    ${renderTL(TL[i],st.view==='det')}
+    ${needWarn(i)?'<p class="warn">太平山專車 08:00 從羅東轉運站發車，建議前一晚住宜蘭、羅東或礁溪。</p>':''}
+    <textarea data-note="${i}" placeholder="備註：住宿、餐廳、想買的伴手禮…">${esc(d.note||'')}</textarea></div>`).join('');
+  renderPack();$('home').textContent=w.back?`最後回${ORIG[st.origin]}：先回${HUB[w.back.hub]}，再搭車返程，${hr(w.back.h)}。`:'';
+  $('total').textContent=w.tot?`${TR().start?dayDate(0)+'出發・':''}${TR().days.length} 天行程，從${ORIG[st.origin]}出發，交通合計 ${hr(w.tot)}（粗估）。`:`從${ORIG[st.origin]}出發，先選一套建議行程，或自己加入景點。`;
+}
+const WD='日一二三四五六';
+function dateOf(i){const s=TR().start;if(!s)return null;const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+i);return d}
+function dayDate(i){const d=dateOf(i);return d?`${d.getMonth()+1}/${d.getDate()}（${WD[d.getDay()]}）`:''}
+let delArm=false;
+function renderTrips(){
+  const today=new Date();today.setHours(0,0,0,0);
+  const order=st.trips.map((t,i)=>i).sort((a,b)=>{const x=st.trips[a].start||'9999',y=st.trips[b].start||'9999';return x<y?-1:x>y?1:a-b});
+  $('tripList').innerHTML=order.map(i=>{const t=st.trips[i];let w='未定日期';
+    if(t.start){const d=new Date(t.start+'T00:00:00'),n=Math.round((d-today)/864e5);w=`${t.start.slice(5).replace('-','/')}・${n>0?`還有 ${n} 天`:n===0?'今天出發':n> -t.days.length?'旅行中':'已結束'}`}
+    const sp=[...new Set(t.days.flatMap(d=>d.stops))].map(id=>BY[id].n.replace(/・鳩之澤溫泉|溫泉/g,'')).join('、');
+    return `<li><button class="${i===st.cur?'on':''}" data-trip="${i}"><span><b>${esc(t.name)}</b><br><small>${STATIC?'':t.pub?'公開・':'私密・'}${t.days.length} 天${sp?'・'+esc(sp):''}</small></span><small>${w}</small></button></li>`}).join('');
+  $('tName').value=TR().name;$('tDate').value=TR().start||'';
+  $('delTrip').textContent='刪除';delArm=false;
+  const pb=!!TR().pub;$('vPriv').setAttribute('aria-pressed',!pb);$('vPub').setAttribute('aria-pressed',pb);
+  $('pubHint').textContent=pb?'這個行程公開中：名稱、日期、溫泉與備註會顯示在下方「公開的溫泉行程」。':'私密：只有登入你自己的 Claude 帳號才看得到，手機和電腦會自動同步。';
+}
+function needWarn(i){
+  const d=TR().days[i];const k=d.stops.indexOf('taiping');if(k<0)return false;
+  let prevId=k>0?d.stops[k-1]:null;
+  if(!prevId){for(let x=i-1;x>=0&&!prevId;x--){const s=TR().days[x].stops;if(s.length)prevId=s[s.length-1]}}
+  if(prevId==='taiping')return false;
+  if(prevId)return BY[prevId].hub!=='yilan'||k>0;
+  return st.origin!=='yl';
+}
+function renderCal(){
+  const m=st.month;
+  $('cal').innerHTML=`<thead><tr><th></th>${Array.from({length:12},(_,i)=>`<th class="${i===m?'cur':''}"><button data-m="${i}">${i+1}月</button></th>`).join('')}</tr></thead><tbody>${SPOTS.filter(s=>(s.cat||'onsen')===(st.cat||'onsen')).map(s=>`<tr><th class="nm">${st.visited[s.id]?'✓ ':''}${s.n.replace('・鳩之澤溫泉','')}</th>${s.s.map((v,i)=>`<td class="l${v}" title="${s.n} ${i+1} 月：${LV[v]}"></td>`).join('')}</tr>`).join('')}</tbody>`;
+}
+function all(){renderTrips();renderPresets();$('origin').value=st.origin;$('month').value=st.month;$('sort').value=st.sort;$('hideDone').checked=!!st.hideDone;renderSpots();renderPlan();renderCal();save()}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1800)}
+
+$('origin').addEventListener('change',e=>{st.origin=e.target.value;all()});
+$('month').addEventListener('change',e=>{st.month=+e.target.value;all()});
+$('presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=PRE[+b.dataset.p];
+  const has=TR().days.some(d=>d.stops.length||d.note);if(has){st.trips.push(newTrip(spotsName(p.days)));st.cur=st.trips.length-1}else if(/^(我的行程|新的溫泉行程)$/.test(TR().name))TR().name=spotsName(p.days);TR().days=p.days.map(d=>({stops:[...d.stops],note:d.note}));st.active=0;all();toast(has?`已用「${p.n}」建立新行程`:`已套用「${p.n}」`)});
+$('sort').addEventListener('change',e=>{st.sort=e.target.value;all()});
+$('hideDone').addEventListener('change',e=>{st.hideDone=e.target.checked;all()});
+$('spots').addEventListener('click',e=>{
+  const v=e.target.closest('[data-v]'),pr=e.target.closest('[data-pr]');
+  if(v){e.preventDefault();const id=v.dataset.v;st.visited[id]=!st.visited[id];if(!st.visited[id])delete st.visited[id];all();toast(st.visited[id]?`${BY[id].n}：已打勾`:`${BY[id].n}：取消打勾`);return}
+  if(pr){e.preventDefault();const [id,d]=pr.dataset.pr.split(',');const i=st.prio.indexOf(id),k=i+ +d;if(k>=0&&k<st.prio.length){[st.prio[i],st.prio[k]]=[st.prio[k],st.prio[i]];all();const el=document.querySelector(`[data-pr="${id},${d}"]`);if(el)el.focus()}return}
+  const b=e.target.closest('[data-add]');if(!b)return;
+  if(!TR().days.some(d=>d.stops.length)&&/^(我的行程|新的溫泉行程|未命名行程)$/.test(TR().name))TR().name=BY[b.dataset.add].n;
+  TR().days[st.active].stops.push(b.dataset.add);all();toast(`已加入第 ${st.active+1} 天`)});
+$('days').addEventListener('click',e=>{
+  const mv=e.target.closest('[data-mv]'),rm=e.target.closest('[data-rm]');
+  if(mv){const [i,j,dir]=mv.dataset.mv.split(',').map(Number);const s=TR().days[i].stops,k=j+dir;
+    if(k>=0&&k<s.length){[s[j],s[k]]=[s[k],s[j]]}else if(k<0&&i>0){TR().days[i-1].stops.push(s.splice(j,1)[0])}else if(k>=s.length&&i<TR().days.length-1){TR().days[i+1].stops.unshift(s.splice(j,1)[0])}
+    all();return}
+  if(rm){const [i,j]=rm.dataset.rm.split(',').map(Number);TR().days[i].stops.splice(j,1);all();return}
+  if(e.target.closest('textarea'))return;
+  const d=e.target.closest('[data-day]');if(d&&+d.dataset.day!==st.active){st.active=+d.dataset.day;all()}
+});
+$('days').addEventListener('input',e=>{const t=e.target.closest('[data-note]');if(t){TR().days[+t.dataset.note].note=t.value;save()}});
+$('tripList').addEventListener('click',e=>{const b=e.target.closest('[data-trip]');if(!b)return;st.cur=+b.dataset.trip;st.active=0;if(TR().start)st.month=+TR().start.slice(5,7)-1;all()});
+$('tName').addEventListener('input',e=>{TR().name=e.target.value||'未命名行程';save();clearTimeout(window._tn);window._tn=setTimeout(renderTrips,600)});
+$('tDate').addEventListener('change',e=>{TR().start=e.target.value;if(TR().start)st.month=+TR().start.slice(5,7)-1;all()});
+$('newTrip').addEventListener('click',()=>{st.trips.push(newTrip());st.cur=st.trips.length-1;st.active=0;all();$('tName').focus();$('tName').select()});
+$('dupTrip').addEventListener('click',()=>{const c=JSON.parse(JSON.stringify(TR()));c.id=newTrip().id;c.name+='（複本）';st.trips.push(c);st.cur=st.trips.length-1;all();toast('已複製行程')});
+$('delTrip').addEventListener('click',()=>{if(!delArm){delArm=true;$('delTrip').textContent='再按一次確認刪除';return}
+  const n=TR().name;st.trips.splice(st.cur,1);if(!st.trips.length)st.trips.push(newTrip('我的行程'));st.cur=0;st.active=0;all();toast(`已刪除「${n}」`)});
+$('addDay').addEventListener('click',()=>{TR().days.push({stops:[],note:''});st.active=TR().days.length-1;all()});
+$('delDay').addEventListener('click',()=>{if(TR().days.length>1){TR().days.pop();st.active=Math.min(st.active,TR().days.length-1);all()}});
+$('clear').addEventListener('click',()=>{TR().days=[{stops:[],note:''}];st.active=0;all()});
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){st.month=+b.dataset.m;all();window.scrollTo({top:0,behavior:'smooth'})}});
+$('copy').addEventListener('click',async()=>{
+  const w=walk(),TLc=timeline();let t=`${TR().name}（從${ORIG[st.origin]}出發${TR().start?'，'+TR().start:''}）\n`;
+  TR().days.forEach((d,i)=>{t+=`\n第 ${i+1} 天 ${dayDate(i)}\n`;TLc[i].forEach(x=>{if(x.k==='go')t+=`${fm(x.time)} ${x.from} → ${x.to}｜${x.line}（約 ${Math.round(x.min)} 分）\n`;else if(x.k==='stay')t+=`${x.txt}\n`;else if(x.k==='do'){t+=`${fm(x.time)} ${x.txt}\n`;if(x.spot.nt)t+=`  注意：${x.spot.nt.join('；')}\n`}else t+=`${fm(x.time)} ${x.txt}\n`});if(d.note)t+=`備註：${d.note}\n`});
+  const PL=packList();if(PL.length)t+=`\n建議攜帶：${PL.map(x=>(TR().pack&&TR().pack[x[0]]?'✓':'□')+x[0]).join('、')}\n`;
+  if(w.back)t+=`\n返程：${hr(w.back.h)}\n交通合計：${hr(w.tot)}（粗估）`;
+  try{await navigator.clipboard.writeText(t);toast('已複製，可以貼到記事本或 LINE')}catch(err){toast('瀏覽器不允許複製，請手動選取')}
+});
+$('vPriv').addEventListener('click',()=>{TR().pub=false;all();toast('已設為私密')});
+$('vPub').addEventListener('click',()=>{TR().pub=true;all();toast('已公開，其他人可以在下方看到')});
+
+// ---- 跨裝置同步（Claude 帳號）與公開行程 ----
+let STATIC=false;
+let PRIV=null,PUBREF=null,lastT=0,busy=false,again=false,lastPub=null,timer=null,PUB=[],USER=null,UID=null;
+const setSync=(c,t)=>{const e=$('sync');e.className='sync '+c;e.textContent=t};
+const payload=()=>({trips:st.trips,cur:st.cur,origin:st.origin,prio:st.prio,visited:st.visited,sort:st.sort,hideDone:st.hideDone});
+const pubPayload=()=>JSON.stringify(st.trips.filter(t=>t.pub).map(t=>({id:t.id,name:t.name,start:t.start,days:t.days})));
+async function pushNow(){
+  if(!PRIV)return;if(busy){again=true;return}
+  busy=true;setSync('','同步中…');
+  try{
+    lastT=Date.now();await PRIV.set({s:JSON.stringify(payload()),t:lastT});
+    const ps=pubPayload();
+    if(ps!==lastPub){if(ps==='[]')await PUBREF.delete();else await PUBREF.set({s:ps,t:lastT});lastPub=ps}
+    setSync('ok','已同步到你的帳號');
+  }catch(e){setSync('err',e&&e.code==='invalid_argument'?'沒有儲存權限，只存在這台裝置':'同步失敗，稍後再試')}
+  busy=false;if(again){again=false;pushNow()}
+}
+window._push=()=>{if(!PRIV)return;clearTimeout(timer);timer=setTimeout(pushNow,1200)};
+function merge(remote){
+  const ids=new Set(remote.trips.map(t=>t.id));
+  const extra=st.trips.filter(t=>!ids.has(t.id)&&t.days.some(d=>d.stops.length||d.note));
+  const vis=Object.assign({},st.visited,remote.visited||{});
+  Object.assign(st,remote,{trips:[...remote.trips,...extra],visited:vis});
+}
+function clean(r){
+  if(!r||!Array.isArray(r.trips)||!r.trips.length)return null;
+  r.trips=r.trips.filter(t=>t&&Array.isArray(t.days)).map(t=>({id:String(t.id||newTrip().id),name:String(t.name||'未命名行程'),start:/^\d{4}-\d{2}-\d{2}$/.test(t.start||'')?t.start:'',pub:!!t.pub,days:t.days.map(d=>({stops:(d.stops||[]).filter(id=>BY[id]),note:String(d.note||'')}))}));
+  if(!r.trips.length)return null;
+  r.cur=Math.min(+r.cur||0,r.trips.length-1);if(!ORIG[r.origin])r.origin='tp';
+  r.prio=(Array.isArray(r.prio)?r.prio:[]).filter(id=>BY[id]);SPOTS.forEach(s=>{if(!r.prio.includes(s.id))r.prio.push(s.id)});
+  return r;
+}
+async function renderPubs(){
+  const box=$('pubs');
+  if(!PUB.length){box.innerHTML='<p class="empty">目前還沒有公開的行程。把你的行程切到「公開」，就會出現在這裡。</p>';return}
+  let names={};try{if(USER)names=await USER.profiles(PUB.map(p=>p.uid))||{}}catch(e){}
+  box.innerHTML=PUB.flatMap(p=>p.trips.map((t,k)=>{const who=p.uid===UID?'我':(names[p.uid]&&names[p.uid].name)||'某位旅人';
+    return `<div class="pub"><h3>${esc(t.name)}</h3><div class="meta">${esc(who)}・${t.start?esc(t.start):'未定日期'}・${t.days.length} 天</div>
+    <ol>${t.days.map(d=>`<li>${d.stops.map(id=>esc(BY[id].n)).join('、')||'自由活動'}${d.note?`<br><small class="meta">${esc(d.note)}</small>`:''}</li>`).join('')}</ol>
+    ${p.uid===UID?'':`<button data-cp="${esc(p.uid)}|${k}">複製到我的行程</button>`}</div>`})).join('')||'<p class="empty">目前還沒有公開的行程。</p>';
+}
+$('pubs').addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!b)return;const [u,k]=b.dataset.cp.split('|');const p=PUB.find(x=>x.uid===u);if(!p)return;
+  const t=JSON.parse(JSON.stringify(p.trips[+k]));t.id=newTrip().id;t.pub=false;t.name+='（參考）';st.trips.push(t);st.cur=st.trips.length-1;st.active=0;all();toast('已複製到你的行程（私密）');window.scrollTo({top:0,behavior:'smooth'})});
+renderPubs();
+(async()=>{
+  if(!window.claude||!window.claude.use){STATIC=true;document.body.classList.add('static');renderTrips();setSync('','存在這台裝置');$('pubNote').textContent='公開分享行程只有在 Claude 版本裡能用。要把行程帶到另一台裝置，用「匯出全部行程」再到那台「匯入行程」。';$('pubs').innerHTML='';await loadStatic();return}
+  let db=null;try{[db,USER]=await Promise.all([claude.use('db'),claude.use('user')]);UID=USER?await USER.id():null}catch(e){}
+  if(!db||!UID){setSync('','未登入，只存在這台裝置');$('pubNote').textContent='登入 Claude 帳號後開啟，才能同步與看到公開行程。';await loadStatic();return}
+  PRIV=db.collection('data/users/'+UID).doc('plan');PUBREF=db.doc('shared/'+UID);
+  let first=true;const slow=setTimeout(()=>setSync('err','暫時連不上，先存在這台裝置'),10000);
+  PRIV.onSnapshot(snap=>{
+    if(snap.metadata.hasPendingWrites)return;
+    if(!snap.metadata.fromCache)clearTimeout(slow);
+    if(!snap.exists){if(first&&!snap.metadata.fromCache){first=false;pushNow()}return}
+    const d=snap.data();if(!(d.t>lastT))return;
+    let r=null;try{r=clean(JSON.parse(d.s))}catch(e){}
+    if(!r)return;
+    if(first){merge(r);first=false;lastT=d.t;all();pushNow()}else{lastT=d.t;Object.assign(st,r);all()}
+    setSync('ok','已同步到你的帳號');
+  },e=>{clearTimeout(slow);setSync('err','同步中斷，先存在這台裝置')});
+  db.doc('meta/update').onSnapshot(s=>{if(s.exists){META=s.data();renderUpd()}},()=>{});
+  db.doc('weather/all').onSnapshot(s=>{if(s.exists){const d=s.data();WX={t:String(d.t||''),d:d.d&&typeof d.d==='object'?d.d:{}}}else WX={t:'',d:{}};renderPlan();renderUpd()},()=>{});
+  db.collection('shared').onSnapshot(qs=>{
+    PUB=qs.docs.filter(d=>d.exists).map(d=>{let t=[];try{const c=clean({trips:JSON.parse(d.data().s)});t=c?c.trips:[]}catch(e){}return {uid:d.id,trips:t}}).filter(p=>p.trips.length);
+    if(UID&&lastPub===null){const me=PUB.find(p=>p.uid===UID);lastPub=me?JSON.stringify(me.trips.map(t=>({id:t.id,name:t.name,start:t.start,days:t.days}))):'[]'}
+    renderPubs();
+  },()=>{});
+})();
+// ---- 右鍵建議行程 ----
+const spotsName=days=>[...new Set(days.flatMap(d=>d.stops))].map(k=>BY[k].n.replace('・鳩之澤溫泉','')).join('＋');
+function suggest(id){
+  const s=BY[id],o=st.origin,out=[],seen=new Set();
+  const add=(n,days)=>{const k=days.map(d=>d.stops.join('+')).join('|');if(seen.has(k))return;seen.add(k);out.push({n,days})};
+  PRE.filter(p=>p.days.some(d=>d.stops.includes(id))).forEach(p=>add(p.n,p.days));
+  const first=s.see.split('、')[0];
+  if(id==='taiping'){
+    add('太平山莊 2 天 1 夜',[{stops:['jiaoxi'],note:'前一晚先住礁溪或羅東'},{stops:['taiping'],note:'早班專車上山，下午搭專車下山、鳩之澤泡湯後回家'}]);
+  }else{
+    if(H[s.hub][o]+s.lm<=2)add(`${s.n}一日遊`,[{stops:[id],note:s.plan}]);
+    add(`${s.n} 2 天 1 夜`,[{stops:[id],note:'抵達後泡湯，住一晚'},{stops:[id],note:`早上去${first}，下午回程`}]);
+  }
+  const near=SPOTS.filter(x=>x.id!==id&&x.id!=='taiping'&&id!=='taiping').map(x=>({x,h:x.hub===s.hub?s.lm+x.lm:s.lm+H[x.hub][HUBO[s.hub]]+x.lm})).sort((a,b)=>a.h-b.h)[0];
+  if(near)add(`${s.n.replace('溫泉','')}＋${near.x.n.replace('溫泉','')} 3 天 2 夜`,[{stops:[id],note:''},{stops:[near.x.id],note:`從${s.n}轉往${near.x.n}`},{stops:[near.x.id],note:'上午順遊後回程'}]);
+  return out.slice(0,4);
+}
+let CTX=null;
+function walkDays(days){let prev=st.origin,t=0;days.forEach(d=>d.stops.forEach(id=>{t+=legFrom(prev,BY[id]).h;prev=BY[id]}));if(typeof prev!=='string')t+=prev.lm+H[prev.hub][st.origin];return t}
+function openCtx(id,x,y){
+  const s=BY[id];CTX={id,list:suggest(id)};
+  $('ctxT').textContent=s.n+'・建議行程';$('ctxSub').textContent=`從${ORIG[st.origin]}出發，${LV[s.s[st.month]]}（${st.month+1} 月）。選一個，確定後會變成新的行程，可以再編輯。`;
+  $('ctxOpts').innerHTML=CTX.list.map((p,i)=>`<label class="opt"><input type="radio" name="sg" value="${i}"${i?'':' checked'}><span><b>${p.n}</b><small>${p.days.length} 天・交通合計 ${hr(walkDays(p.days))}</small><small>${p.days.map((d,j)=>`第${j+1}天 ${d.stops.map(k=>BY[k].n).join('、')}`).join('｜')}</small></span></label>`).join('');
+  $('ctxName').value=s.n;$('ctxDate').value='';
+  const m=$('ctx');m.hidden=false;const W=m.offsetWidth,Hh=m.offsetHeight,vw=innerWidth,vh=innerHeight;
+  m.style.left=Math.max(12,Math.min(x,vw-W-12))+'px';m.style.top=Math.max(12,Math.min(y,vh-Hh-12))+'px';
+  m.querySelector('input[name=sg]').focus();
+}
+const closeCtx=()=>{$('ctx').hidden=true;CTX=null};
+$('ctxNo').addEventListener('click',closeCtx);
+$('ctxF').addEventListener('submit',e=>{e.preventDefault();if(!CTX)return;const p=CTX.list[+($('ctxF').querySelector('input[name=sg]:checked')||{}).value||0];
+  const t=newTrip($('ctxName').value.trim()||BY[CTX.id].n,$('ctxDate').value);t.days=p.days.map(d=>({stops:[...d.stops],note:d.note}));
+  const emp=!TR().days.some(d=>d.stops.length||d.note)&&/^(我的行程|新的溫泉行程|未命名行程)$/.test(TR().name);if(emp)st.trips[st.cur]=t;else{st.trips.push(t);st.cur=st.trips.length-1}st.active=0;if(t.start)st.month=+t.start.slice(5,7)-1;closeCtx();all();toast(`已建立「${t.name}」，可以在右邊編輯`);
+  document.querySelector('.plan').scrollIntoView({behavior:'smooth',block:'start'})});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&CTX)closeCtx()});
+document.addEventListener('pointerdown',e=>{if(CTX&&!e.target.closest('#ctx'))closeCtx()});
+$('spots').addEventListener('contextmenu',e=>{const c=e.target.closest('.spot');if(!c)return;e.preventDefault();openCtx(c.dataset.id,e.clientX,e.clientY)});
+let lp=null,lpFired=false;
+$('spots').addEventListener('touchstart',e=>{const c=e.target.closest('.spot');if(!c||e.touches.length>1)return;const t=e.touches[0];lpFired=false;
+  lp=setTimeout(()=>{lpFired=true;openCtx(c.dataset.id,t.clientX-40,t.clientY+12)},550)},{passive:true});
+['touchend','touchmove','touchcancel'].forEach(ev=>$('spots').addEventListener(ev,()=>clearTimeout(lp),{passive:true}));
+$('spots').addEventListener('click',e=>{if(lpFired){e.preventDefault();lpFired=false;return}
+  const b=e.target.closest('[data-sug]');if(b){const r=b.getBoundingClientRect();openCtx(b.dataset.sug,r.left,r.bottom+8)}},true);
+$('updBtn').addEventListener('click',async()=>{
+  const b=$('updBtn');b.disabled=true;b.textContent='更新中…';
+  if(STATIC){await loadStatic();b.disabled=false;b.textContent='立即更新';const hp=$('updHelp');hp.hidden=false;hp.textContent='已載入最新資料。景點消息與天氣每週六早上更新；這個網站是公開版本，行程只存在你這台裝置。';return}
+  try{const db=window.claude&&await claude.use('db');if(db){const s=await db.doc('weather/all').get();if(s.exists){const d=s.data();WX={t:String(d.t||''),d:d.d&&typeof d.d==='object'?d.d:{}}}const m=await db.doc('meta/update').get();if(m.exists)META=m.data()}}catch(e){}
+  renderUpd();all();b.disabled=false;b.textContent='立即更新';
+  const hp=$('updHelp');hp.hidden=false;hp.textContent='已載入目前最新的資料。想讓 Claude 立刻上網重查消息和天氣：在 Claude App 的「排程任務」找到「每週更新湯旅手帖」按「立即執行」，或在和 Claude 的對話裡說「更新湯旅手帖」。';
+});
+let META=null;
+function renderUpd(){const t=(META&&META.t)||(WX&&WX.t)||'';$('updTxt').textContent=t?`資料更新於 ${t.replace('T',' ')}・每週六早上自動更新`:'景點消息與天氣每週六早上自動更新'}
+async function loadStatic(){try{const [w,m]=await Promise.all([fetch('data/weather.json',{cache:'no-cache'}),fetch('data/meta.json',{cache:'no-cache'})]);
+  if(w.ok){const d=await w.json();WX={t:String(d.t||''),d:d.d&&typeof d.d==='object'?d.d:{}}}if(m.ok)META=await m.json();renderUpd();renderPlan()}catch(e){}}
+document.querySelector('.mnav').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){const t=$(b.dataset.go);t&&t.scrollIntoView({behavior:'smooth',block:'start'})}});
+$('exp').addEventListener('click',async()=>{const txt=JSON.stringify({app:'taiwan-easy-travel',v:1,trips:st.trips,prio:st.prio,visited:st.visited,origin:st.origin});
+  try{await navigator.clipboard.writeText(txt);toast('已複製，到另一台裝置按「匯入行程」貼上')}catch(e){$('io').hidden=false;$('ioTxt').value=txt;$('ioTxt').select();toast('請手動複製這段文字')}});
+$('imp').addEventListener('click',()=>{$('io').hidden=false;$('ioTxt').value='';$('ioTxt').focus()});
+$('ioNo').addEventListener('click',()=>{$('io').hidden=true});
+$('ioOk').addEventListener('click',()=>{let r=null;try{const d=JSON.parse($('ioTxt').value.trim());r=clean({trips:d.trips,cur:0,origin:d.origin,prio:d.prio});if(r)r.visited=d.visited&&typeof d.visited==='object'?d.visited:{}}catch(e){}
+  if(!r){toast('看不懂這段文字，請確認是完整複製的');return}
+  const ids=new Set(st.trips.map(t=>t.id));let n=0;r.trips.forEach(t=>{if(ids.has(t.id)){const i=st.trips.findIndex(x=>x.id===t.id);st.trips[i]=t}else st.trips.push(t);n++});
+  Object.keys(r.visited).forEach(k=>{if(BY[k])st.visited[k]=true});$('io').hidden=true;all();toast(`已匯入 ${n} 個行程`)});
+if('serviceWorker' in navigator&&/github\.io$|^localhost$/.test(location.hostname)){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+$('pack').addEventListener('change',e=>{const c=e.target.closest('[data-pk]');if(!c)return;TR().pack=TR().pack||{};if(c.checked)TR().pack[c.dataset.pk]=true;else delete TR().pack[c.dataset.pk];save();renderPack()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(!b)return;st.cat=b.dataset.cat;all()});
+$('vSum').addEventListener('click',()=>{st.view='sum';all()});
+$('vDet').addEventListener('click',()=>{st.view='det';all()});
+$('tT0').addEventListener('change',e=>{TR().t0=e.target.value||'08:30';all()});
+// ---- 拖曳排序（滑鼠、觸控都可以）----
+function moveStop(fi,fj,ti,tj){const D=TR().days,id=D[fi].stops.splice(fj,1)[0];if(fi===ti&&fj<tj)tj--;D[ti].stops.splice(Math.max(0,Math.min(tj,D[ti].stops.length)),0,id)}
+function movePrio(id,tid,after){const a=st.prio;a.splice(a.indexOf(id),1);let k=a.indexOf(tid);if(after)k++;a.splice(k,0,id)}
+let DR=null;
+const clearMarks=()=>document.querySelectorAll('.drop-before,.drop-after,.drop-in').forEach(e=>e.classList.remove('drop-before','drop-after','drop-in'));
+document.addEventListener('pointerdown',e=>{const hd=e.target.closest('[data-drag]');if(!hd)return;const it=hd.closest('[data-di]');if(!it)return;
+  e.preventDefault();DR={it,kind:it.dataset.di.split(':')[0],y0:e.clientY,tgt:null,pos:null};it.classList.add('dragging');try{hd.setPointerCapture(e.pointerId)}catch(_){}});
+document.addEventListener('pointermove',e=>{if(!DR)return;e.preventDefault();
+  DR.it.style.transform=`translateY(${e.clientY-DR.y0}px)`;
+  if(e.clientY<70)scrollBy(0,-14);else if(e.clientY>innerHeight-70)scrollBy(0,14);
+  DR.it.style.pointerEvents='none';const el=document.elementFromPoint(e.clientX,e.clientY);DR.it.style.pointerEvents='';
+  clearMarks();DR.tgt=null;if(!el)return;
+  let t=el.closest(`[data-di^="${DR.kind}:"]`);
+  if(t&&t!==DR.it){const r=t.getBoundingClientRect();DR.pos=e.clientY>r.top+r.height/2?'after':'before';t.classList.add('drop-'+DR.pos);DR.tgt=t;return}
+  if(DR.kind==='stop'){const dy=el.closest('.day');if(dy){dy.classList.add('drop-in');DR.tgt=dy;DR.pos='in'}}
+},{passive:false});
+function endDrag(){if(!DR)return;const {it,tgt,pos,kind}=DR;it.classList.remove('dragging');it.style.transform='';clearMarks();DR=null;
+  if(!tgt)return;
+  if(kind==='stop'){const [,fi,fj]=it.dataset.di.split(':').map(Number);
+    if(pos==='in'){const ti=+tgt.dataset.day;moveStop(fi,fj,ti,TR().days[ti].stops.length)}
+    else{const [,ti,tj]=tgt.dataset.di.split(':').map(Number);moveStop(fi,fj,ti,pos==='after'?tj+1:tj)}
+    all();toast('已調整順序')}
+  else{movePrio(it.dataset.di.slice(5),tgt.dataset.di.slice(5),pos==='after');all();toast('已更新想去順序')}
+  window._noclick=Date.now();
+}
+document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
+document.addEventListener('click',e=>{if(e.target.closest('[data-drag]')||Date.now()-(window._noclick||0)<300){e.preventDefault();e.stopPropagation()}},true);
+document.addEventListener('keydown',e=>{const hd=e.target.closest&&e.target.closest('[data-drag]');if(!hd||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
+  const it=hd.closest('[data-di]'),d=e.key==='ArrowUp'?-1:1,[kind,a,b]=it.dataset.di.split(':');
+  if(kind==='stop'){const i=+a,j=+b,D=TR().days;let ti=i,tj=j+d;if(tj<0&&i>0){ti=i-1;tj=D[ti].stops.length}else if(tj>=D[i].stops.length&&i<D.length-1&&d>0){ti=i+1;tj=0}else if(tj<0||tj>=D[i].stops.length)return;
+    if(ti===i){const s=D[i].stops;[s[j],s[tj]]=[s[tj],s[j]]}else moveStop(i,j,ti,tj);all();const n=document.querySelector(`[data-di="stop:${ti}:${tj}"] [data-drag]`);n&&n.focus()}
+  else{const k=st.prio.indexOf(a),t=k+d;if(t<0||t>=st.prio.length)return;[st.prio[k],st.prio[t]]=[st.prio[t],st.prio[k]];all();const n=document.querySelector(`[data-di="spot:${a}"] [data-drag]`);n&&n.focus()}
+});
+all();
+}
+</script>
+</body>
+</html>
