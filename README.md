@@ -6,7 +6,7 @@
 
 ## English
 
-A bilingual (Chinese / English) web app for planning easy trips around Taiwan **by public transport**: hot springs, waterfalls and relaxed bike rides. Tap **English** at the top right to switch languages. It works on phones and computers, can be installed to your home screen, and keeps your trips only in your own browser (use Export / Import to move them between devices). Timetables are estimates; always check the latest schedules before you go.
+A bilingual (Chinese / English) web app for planning easy trips around Taiwan **by public transport**: hot springs, waterfalls and relaxed bike rides. Tap **English** at the top right to switch languages. Every spot also has a short local history you can read or listen to. It works on phones and computers, can be installed to your home screen, and keeps your trips only in your own browser (use Export / Import to move them between devices). Timetables are estimates; always check the latest schedules before you go.
 
 ## 可以做什麼
 
@@ -19,6 +19,7 @@ A bilingual (Chinese / English) web app for planning easy trips around Taiwan **
 - **天氣預報**：填上出發日期，出發前一週內會顯示當地天氣
 - **建議攜帶清單**：依地點、季節、天氣自動列出，可以打勾
 - **注意事項**：每個景點的交通與安全提醒
+- **歷史故事**：每個景點的地方歷史，可以看文字，也可以按播放用語音聽（中文、英文都有）
 - **多個行程**：每個行程有自己的名稱與日期，可拖拉排序、想去順序、去過打勾
 - **匯出／匯入**：把行程帶到另一台裝置
 - **中英文切換**：右上角按 English／中文
