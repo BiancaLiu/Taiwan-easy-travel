@@ -861,9 +861,12 @@ function sysSpeak(id,txt,lang,name){
   parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p.trim());u.lang=lang;if(v)u.voice=v;u.rate=natural?1:(lang==='zh-TW'?0.95:0.97);u.pitch=1;
     if(i===parts.length-1)u.onend=()=>{if(SAY===id){SAY=null;markSay()}};u.onerror=()=>{if(SAY===id){SAY=null;markSay()}};speechSynthesis.speak(u)});
 }
+// 朗讀時的台灣讀音修正（只影響聲音，畫面文字不變）：左邊是原字，右邊是唸的字
+const READ_FIX=[['馬偕','馬皆']];
+function fixRead(t){READ_FIX.forEach(([a,b])=>{t=t.split(a).join(b)});return t}
 function say(id){if(!TTS){toast('這個瀏覽器不支援語音播放');return}
   if(SAY===id){stopSay();return}stopSay();const [sid,f]=id.split('|'),s=BY[sid];if(!s||!s[f])return;
-  const head=f==='sy'?s.ht:s.n,en=st.lang==='en',txt=en?tr(head)+'. '+tr(s[f]):head+'。'+s[f],lang=en?'en-US':'zh-TW';
+  const head=f==='sy'?s.ht:s.n,en=st.lang==='en',txt=en?tr(head)+'. '+tr(s[f]):fixRead(head+'。'+s[f]),lang=en?'en-US':'zh-TW';
   const pref=voicePref();SAY=id;markSay();
   // 中文「自動」優先用裝置上的台灣國語聲音；沒有台灣聲音、或 Claude 聲音支援台灣國語時才用 Claude 聲音
   const useClaude=CT&&(pref.startsWith('claude:')||(pref==='auto'&&(en||claudeTW()||!hasTW())));
